@@ -63,3 +63,7 @@ Ejecuta `supabase_v68_approx_location.sql` en Supabase SQL Editor. El navegador 
 ## Mini RailWay 0.69 — ubicación aproximada por IP
 
 Ejecuta `supabase_v69_ip_location.sql` en Supabase SQL Editor. Se elimina el uso de `navigator.geolocation`; no se solicita permiso de ubicación. Al iniciar una partida se consulta ipwho.is para estimar país, región, ciudad y coordenadas aproximadas. El proveedor recibe la IP pública para realizar la estimación; Mini RailWay no la almacena. Se guardan únicamente los campos geográficos devueltos y coordenadas redondeadas a 1 decimal (~10 km). Si falla el proveedor, la partida se sincroniza sin ubicación. El panel `admin.html` añade mapa mundial y agregados por país/ciudad.
+
+## Mini RailWay 0.70 — interfaz y mapa Kantō
+
+No requiere migración SQL. Los contadores de estaciones/pasajeros/trenes aparecen a la derecha del nombre y recorrido de la línea. Las locomotoras apuntan en el sentido de marcha, los vagones muestran barras de ocupación proporcionales y el aviso de saturación se dibuja de forma estable dentro del SVG de estaciones. El mapa de Kantō se ha redibujado con una bahía de Tokio más detallada, costa octilineal, península de Bōsō, península de Miura, cordilleras, ríos y lagos; el encuadre se amplía para incluir el relieve.

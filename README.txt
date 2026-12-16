@@ -81,3 +81,5 @@ Mini RailWay 0.67: pulsos de saturación estables sin parpadeo; precios de tren 
 Mini RailWay 0.68: estadísticas de ubicación aproximada voluntaria. El navegador solicita permiso de geolocalización al iniciar una partida; las coordenadas se redondean a 2 decimales (~1 km). El administrador muestra zonas agregadas, número de jugadores/partidas y mapas jugados. Ejecutar supabase_v68_approx_location.sql.
 
 Mini RailWay 0.69: sustituye GPS por geolocalización aproximada por IP. No pide permiso del navegador ni guarda la IP; el proveedor externo recibe la IP para estimar país, región, ciudad y coordenadas redondeadas (~10 km). Admin incorpora mapa mundial y tablas agregadas por país/ciudad. Ejecutar supabase_v69_ip_location.sql.
+
+Mini RailWay 0.70: contadores de línea en la fila del título; locomotoras con punta hacia delante; barras de ocupación proporcionales en cada vagón; indicador de saturación estable integrado en el render de estaciones; rediseño geográfico de Kantō con bahía de Tokio, costas, penínsulas, montañas, ríos, lagos y encuadre ampliado.
