@@ -73,3 +73,5 @@ IMPORTANTE
 La migración SQL debe ejecutarse desde Supabase Dashboard > SQL Editor. El panel local consulta estadísticas agregadas sin login. La clasificación mundial queda activa cuando se ejecuta la migración y existen récords sincronizados.
 
 Mini RailWay 0.65: estadísticas automáticas de partida y panel ampliado. Ejecutar supabase_v65_stats_expanded.sql.
+
+Mini RailWay 0.66: mapa Kantō ampliado a 80 ciudades, trazado territorial octilineal (ángulos de 0°, 45° y 90°), relieve, cordilleras, ríos, lagos y costa de la bahía de Tokio.

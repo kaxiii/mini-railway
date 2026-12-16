@@ -47,3 +47,7 @@ El panel no solicita correo ni inicia sesión. La función `get_admin_dashboard(
 4. El panel `admin.html` muestra agregados de usuarios, actividad, sesiones, resultados, pasajeros, retrasos, líneas, trenes, vagones, mapas, modos, tipos de vía, plataformas, versiones y eventos.
 
 Aviso de privacidad: antes de desplegar esta configuración, revisa la base jurídica, la información de privacidad y los derechos de oposición aplicables a tu uso y jurisdicción. La clave pública de Supabase y la función RPC hacen que los agregados expuestos por el panel sean consultables por cualquiera que conozca el endpoint.
+
+## Mini RailWay 0.66 — mapa Kantō
+
+Se amplió el escenario Kantō con 80 ciudades y nodos regionales, coordenadas organizadas en una retícula para facilitar alineaciones, y relieve/costas/ríos representados con geometría ortogonal y diagonal de 45 grados. No requiere migración SQL.
