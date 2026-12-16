@@ -75,3 +75,9 @@ La migración SQL debe ejecutarse desde Supabase Dashboard > SQL Editor. El pane
 Mini RailWay 0.65: estadísticas automáticas de partida y panel ampliado. Ejecutar supabase_v65_stats_expanded.sql.
 
 Mini RailWay 0.66: mapa Kantō ampliado a 80 ciudades, trazado territorial octilineal (ángulos de 0°, 45° y 90°), relieve, cordilleras, ríos, lagos y costa de la bahía de Tokio.
+
+Mini RailWay 0.67: pulsos de saturación estables sin parpadeo; precios de tren (50.000 €) y vagón (25.000 €) bajo sus iconos; locomotora orientada a la izquierda; panel de información de línea compacto.
+
+Mini RailWay 0.68: estadísticas de ubicación aproximada voluntaria. El navegador solicita permiso de geolocalización al iniciar una partida; las coordenadas se redondean a 2 decimales (~1 km). El administrador muestra zonas agregadas, número de jugadores/partidas y mapas jugados. Ejecutar supabase_v68_approx_location.sql.
+
+Mini RailWay 0.69: sustituye GPS por geolocalización aproximada por IP. No pide permiso del navegador ni guarda la IP; el proveedor externo recibe la IP para estimar país, región, ciudad y coordenadas redondeadas (~10 km). Admin incorpora mapa mundial y tablas agregadas por país/ciudad. Ejecutar supabase_v69_ip_location.sql.

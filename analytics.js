@@ -13,6 +13,8 @@ let sessionStartedAt = 0;
 let syncTimer = null;
 let initialized = false;
 let initializationPromise = null;
+let approximateLocation = null;
+const LOCATION_KEY = 'miniRailway.ipLocation.v1';
 
 const platform = (() => {
   const ua = navigator.userAgent || '';
@@ -160,7 +162,13 @@ function buildSession(status = 'playing', outcome = null) {
     delayed_passengers: Number(s.delayedPassengers || 0),
     lines_built: Number(s.linesBuilt || 0),
     trains: Number(s.trains || 0),
-    wagons: Number(s.wagons || 0)
+    wagons: Number(s.wagons || 0),
+    location_lat: activeSession.location_lat ?? null,
+    location_lon: activeSession.location_lon ?? null,
+    location_country: activeSession.location_country ?? null,
+    location_country_code: activeSession.location_country_code ?? null,
+    location_region: activeSession.location_region ?? null,
+    location_city: activeSession.location_city ?? null
   };
 }
 
@@ -214,18 +222,75 @@ async function flushPending() {
   }
 }
 
+async function getApproximateLocation() {
+  if (approximateLocation) return approximateLocation;
+  try {
+    const cached = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null');
+    if (cached && cached.country_code) {
+      approximateLocation = cached;
+      return cached;
+    }
+  } catch {}
+
+  // Geolocalización por IP: no solicita permiso del navegador y no guarda la IP.
+  // El proveedor externo recibe la IP para estimar país, región y ciudad.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(
+      'https://ipwho.is/?fields=success,country,country_code,region,city,latitude,longitude',
+      { signal: controller.signal, cache: 'no-store', credentials: 'omit' }
+    );
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data.success || !data.country_code) return null;
+
+    // Redondeo adicional: coordenadas aproximadas de unos 10 km.
+    const loc = {
+      country: String(data.country || '').slice(0, 80),
+      country_code: String(data.country_code || '').slice(0, 2).toUpperCase(),
+      region: String(data.region || '').slice(0, 100),
+      city: String(data.city || '').slice(0, 100),
+      lat: Number.isFinite(Number(data.latitude)) ? Math.round(Number(data.latitude) * 10) / 10 : null,
+      lon: Number.isFinite(Number(data.longitude)) ? Math.round(Number(data.longitude) * 10) / 10 : null
+    };
+    approximateLocation = loc;
+    try { localStorage.setItem(LOCATION_KEY, JSON.stringify(loc)); } catch {}
+    return loc;
+  } catch (error) {
+    console.info('Ubicación aproximada por IP no disponible:', error?.message || error);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function startGame(detail = {}) {
   if (getConsent() === 'no') return;
   if (activeSession) await saveActiveSession('abandoned', 'abandoned');
   const s = snapshot();
+  const locationPromise = getApproximateLocation();
   activeSession = {
     id: uuid(), user_id: userId, map_id: detail.mapId || s.mapId,
     mode: detail.mode || s.mode || 'classic', rail_type: detail.railType || s.railType || 'local',
-    started_at: new Date().toISOString(), status: 'playing', outcome: null
+    started_at: new Date().toISOString(), status: 'playing', outcome: null,
+    location_lat: null, location_lon: null,
+    location_country: null, location_country_code: null,
+    location_region: null, location_city: null
   };
+  const sessionId = activeSession.id;
   sessionStartedAt = Date.now();
   await recordEvent('game_started', { map_id: activeSession.map_id, mode: activeSession.mode, rail_type: activeSession.rail_type, platform, app_version: APP_VERSION });
   await saveActiveSession('playing');
+  locationPromise.then(async loc => {
+    if (!loc || activeSession?.id !== sessionId) return;
+    Object.assign(activeSession, {
+      location_lat: loc.lat, location_lon: loc.lon,
+      location_country: loc.country, location_country_code: loc.country_code,
+      location_region: loc.region, location_city: loc.city
+    });
+    await saveActiveSession(activeSession.status, activeSession.outcome);
+  }).catch(() => {});
 }
 
 async function endGame(detail = {}) {

@@ -51,3 +51,15 @@ Aviso de privacidad: antes de desplegar esta configuración, revisa la base jur�
 ## Mini RailWay 0.66 — mapa Kantō
 
 Se amplió el escenario Kantō con 80 ciudades y nodos regionales, coordenadas organizadas en una retícula para facilitar alineaciones, y relieve/costas/ríos representados con geometría ortogonal y diagonal de 45 grados. No requiere migración SQL.
+
+## Mini RailWay 0.67 — ajustes de interfaz
+
+No requiere migración SQL. Los trenes cuestan 50.000 € y los vagones 25.000 €. Los precios aparecen bajo sus iconos, la locomotora apunta a la izquierda, los avisos de saturación permanecen estables y el panel de información de línea ocupa menos altura.
+
+## Mini RailWay 0.68 — ubicación aproximada
+
+Ejecuta `supabase_v68_approx_location.sql` en Supabase SQL Editor. El navegador pedirá permiso de ubicación al iniciar una partida. Si el usuario lo deniega o el navegador no ofrece geolocalización, el juego sigue funcionando y no se guardan coordenadas. Las coordenadas se redondean en el cliente a 2 decimales (aprox. 1 km). El panel admin solo muestra agrupaciones con recuentos y mapas; no expone UUID ni registros individuales.
+
+## Mini RailWay 0.69 — ubicación aproximada por IP
+
+Ejecuta `supabase_v69_ip_location.sql` en Supabase SQL Editor. Se elimina el uso de `navigator.geolocation`; no se solicita permiso de ubicación. Al iniciar una partida se consulta ipwho.is para estimar país, región, ciudad y coordenadas aproximadas. El proveedor recibe la IP pública para realizar la estimación; Mini RailWay no la almacena. Se guardan únicamente los campos geográficos devueltos y coordenadas redondeadas a 1 decimal (~10 km). Si falla el proveedor, la partida se sincroniza sin ubicación. El panel `admin.html` añade mapa mundial y agregados por país/ciudad.
