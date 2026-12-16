@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#182a32">
+<title>Administración · Mini RailWay</title>
+<style>
+:root{color-scheme:light;--bg:#f3f4ed;--panel:#fffefa;--ink:#263c46;--muted:#667b80;--line:#d7dfda;--accent:#438d91}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:28px 16px 60px}.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.head a{color:inherit}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px;box-shadow:0 8px 28px #263c4610}h1{margin:0;font-size:24px}h2{font-size:17px;margin:0 0 14px}p,.muted{color:var(--muted)}button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:var(--ink);color:white;cursor:pointer}#status{font-size:13px;color:var(--muted);min-height:22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.metric{border:1px solid var(--line);border-radius:12px;padding:14px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:27px;margin-top:5px;font-variant-numeric:tabular-nums}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.barrow{display:grid;grid-template-columns:120px 1fr 60px;gap:8px;align-items:center;margin:10px 0;font-size:13px}.bar{height:9px;border-radius:8px;background:#e6ece8;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}.chart{width:100%;height:auto;max-height:230px}.warning{padding:12px;border-radius:10px;background:#fff2d9;color:#654719}@media(max-width:650px){.columns{grid-template-columns:1fr}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><div style="font-size:30px">🚆</div><div><h1>Mini RailWay · Administración</h1><div class="muted">Panel local de estadísticas</div></div><div style="margin-left:auto"><a href="./index.html">Volver al juego</a></div></div>
+  <section class="panel"><div id="status" role="status">Conectando con Supabase…</div><p class="muted" style="font-size:12px;margin-bottom:0">Panel sin inicio de sesión. Muestra únicamente estadísticas agregadas; no muestra correos, UUID ni datos individuales de jugadores.</p></section>
+  <section id="dashboard" class="hidden">
+    <div class="grid" id="metrics"></div>
+    <div class="columns"><section class="panel"><h2>Actividad diaria · últimos 30 días</h2><svg id="daily" class="chart" viewBox="0 0 640 220" role="img" aria-label="Jugadores diarios"></svg></section><section class="panel"><h2>Resultados de partidas</h2><div id="outcomes"></div><h2 style="margin-top:22px">Dispositivos</h2><div id="platforms"></div></section></div>
+    <div class="columns"><section class="panel"><h2>Mapas más jugados</h2><div id="maps"></div></section><section class="panel"><h2>Versiones utilizadas</h2><div id="versions"></div></section></div>
+    <div style="text-align:right;margin-top:16px"><button id="refresh">Actualizar estadísticas</button></div>
+  </section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.js';
+const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const $=id=>document.getElementById(id);let busy=false;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function metric(label,value){return `<div class="metric"><span>${label}</span><strong>${Number(value||0).toLocaleString('es-ES')}</strong></div>`}
+async function refresh(){if(busy)return;busy=true;$('status').textContent='Consultando estadísticas…';try{const {data,error}=await db.rpc('get_admin_dashboard');if(error)throw error;if(!data)throw new Error('Supabase no devolvió estadísticas.');render(data);$('dashboard').classList.remove('hidden');$('status').textContent='Estadísticas actualizadas correctamente.';}catch(e){$('dashboard').classList.add('hidden');$('status').textContent='No se pudieron cargar las estadísticas: '+(e.message||'error desconocido')+'. Comprueba que has ejecutado la migración SQL actualizada y que estás conectado a Internet.';}finally{busy=false}}
+function render(d){$('metrics').innerHTML=metric('Usuarios totales',d.users_total)+metric('Anónimos',d.users_anonymous)+metric('Cuentas permanentes',d.users_permanent)+metric('Activos · 30 días',d.active_30d)+metric('Partidas registradas',d.sessions_total)+metric('Partidas finalizadas',d.sessions_finished)+metric('Pasajeros transportados',d.passengers_total)+metric('Duración media · segundos',d.average_duration);
+const daily=d.daily||[],max=Math.max(1,...daily.map(x=>Number(x.players)));const points=daily.map((x,i)=>`${30+i/Math.max(1,daily.length-1)*580},${185-Number(x.players)/max*155}`).join(' ');$('daily').innerHTML=`<path d="M30 185H620" stroke="#d7dfda"/><polyline points="${points}" fill="none" stroke="#438d91" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${daily.map((x,i)=>{let xx=30+i/Math.max(1,daily.length-1)*580,yy=185-Number(x.players)/max*155;return `<circle cx="${xx}" cy="${yy}" r="3.5" fill="#438d91"><title>${esc(x.day)}: ${x.players} jugadores</title></circle>`}).join('')}`;
+function bars(items,labelKey,valueKey){let maxv=Math.max(1,...items.map(x=>Number(x[valueKey]||0)));return items.map(x=>`<div class="barrow"><span>${esc(x[labelKey])}</span><div class="bar"><i style="width:${Number(x[valueKey]||0)/maxv*100}%"></i></div><strong style="text-align:right">${Number(x[valueKey]||0).toLocaleString('es-ES')}</strong></div>`).join('')||'<p class="muted">Sin datos todavía.</p>'}
+$('maps').innerHTML=bars(d.popular_maps||[],'map_id','sessions');$('platforms').innerHTML=bars(d.platforms||[],'platform','sessions');$('versions').innerHTML=bars(d.versions||[],'version','sessions');$('outcomes').innerHTML=bars([{platform:'Victorias',sessions:d.outcomes?.victory},{platform:'Derrotas',sessions:d.outcomes?.defeat},{platform:'Abandonos',sessions:d.outcomes?.abandoned}],'platform','sessions');}
+$('refresh').onclick=refresh;refresh();
+</script>
+</body>
+</html>
