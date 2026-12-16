@@ -12,7 +12,7 @@
 - Publica `leaderboard.html` junto a `index.html`.
 - La pantalla inicial incluye el botón **Clasificación mundial**.
 - El RPC `get_world_leaderboard` devuelve alias pseudónimos y récords de modo Clásico; no devuelve correos ni UUID.
-- Los jugadores deben aceptar las estadísticas en la PWA para sincronizar sus récords.
+- Las estadísticas de partida se sincronizan automáticamente en instalaciones nuevas; el jugador puede desactivar la sincronización desde Privacidad y sincronización.
 - Las puntuaciones enviadas desde un navegador pueden manipularse; la clasificación es comunitaria, no un sistema antifraude competitivo.
 
 ## Panel local de administración (sin inicio de sesión)
@@ -38,3 +38,12 @@ El panel no solicita correo ni inicia sesión. La función `get_admin_dashboard(
 - La geometría de vías paralelas se calcula por grupos de segmentos colineales y no se recalcula al cambiar únicamente el zoom.
 - La animación de saturación limita las mutaciones DOM a unas 7 actualizaciones por segundo.
 - En pantallas táctiles se aumentan tamaño de ciudades, tiradores y grosor de vías.
+
+## Mini RailWay 0.65 — estadísticas ampliadas
+
+1. Ejecuta `supabase_v65_stats_expanded.sql` en Supabase SQL Editor.
+2. Publica el ZIP completo en GitHub Pages.
+3. En instalaciones nuevas, la sincronización de estadísticas de partidas se activa automáticamente y se muestra un aviso informativo con opción de desactivarla. Una elección previa de desactivación se respeta.
+4. El panel `admin.html` muestra agregados de usuarios, actividad, sesiones, resultados, pasajeros, retrasos, líneas, trenes, vagones, mapas, modos, tipos de vía, plataformas, versiones y eventos.
+
+Aviso de privacidad: antes de desplegar esta configuración, revisa la base jurídica, la información de privacidad y los derechos de oposición aplicables a tu uso y jurisdicción. La clave pública de Supabase y la función RPC hacen que los agregados expuestos por el panel sean consultables por cualquiera que conozca el endpoint.
