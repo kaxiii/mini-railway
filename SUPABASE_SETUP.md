@@ -67,3 +67,11 @@ Ejecuta `supabase_v69_ip_location.sql` en Supabase SQL Editor. Se elimina el uso
 ## Mini RailWay 0.70 — interfaz y mapa Kantō
 
 No requiere migración SQL. Los contadores de estaciones/pasajeros/trenes aparecen a la derecha del nombre y recorrido de la línea. Las locomotoras apuntan en el sentido de marcha, los vagones muestran barras de ocupación proporcionales y el aviso de saturación se dibuja de forma estable dentro del SVG de estaciones. El mapa de Kantō se ha redibujado con una bahía de Tokio más detallada, costa octilineal, península de Bōsō, península de Miura, cordilleras, ríos y lagos; el encuadre se amplía para incluir el relieve.
+
+## Mini RailWay 0.71 — acceso de cuenta
+
+El menú de inicio incorpora «Iniciar sesión». La función vincula la sesión anónima actual a una dirección de correo mediante `supabase.auth.updateUser({ email })`; Supabase envía el correo de confirmación según la configuración del proyecto. Así se conserva el mismo usuario y sus estadísticas. Comprueba en Supabase Authentication que Email esté habilitado y que las URL de redirección/confirmación incluyan el dominio de GitHub Pages.
+
+## Mini RailWay 0.72 — acceso con Google
+
+En Supabase: Authentication → Sign In / Providers → Google, activa el proveedor e introduce el OAuth Client ID y Client Secret de Google Cloud. En Google Cloud configura la URL de callback que muestra Supabase (normalmente `https://<project-ref>.supabase.co/auth/v1/callback`). En Supabase → Authentication → URL Configuration añade la URL de GitHub Pages (`https://kaxiii.github.io/mini-railway/`) a Redirect URLs y configura Site URL. El botón utiliza `supabase.auth.linkIdentity({ provider: 'google' })` para vincular Google con la sesión anónima actual, sin crear deliberadamente otro jugador. La vinculación requiere que Identity Linking esté habilitado en Supabase y que Google esté configurado.
