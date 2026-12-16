@@ -87,3 +87,11 @@ Mini RailWay 0.70: contadores de línea en la fila del título; locomotoras con 
 Mini RailWay 0.71: botón «Iniciar sesión» en la esquina superior derecha del inicio. Permite vincular la sesión anónima existente a un correo mediante el enlace de confirmación de Supabase, conservando el progreso y las estadísticas.
 
 Mini RailWay 0.72: botón «Continuar con Google» en el diálogo de cuenta. Vincula la identidad Google a la sesión anónima existente mediante Supabase Auth linkIdentity, manteniendo user_id y progreso.
+
+Mini RailWay 0.73: refuerzo del flujo Google OAuth: espera inicialización de Supabase, asegura sesión anónima y access token válido, renueva token próximo a caducar y usa redirectTo explícito. Requiere activar Enable Manual Linking y Anonymous Sign-ins en Supabase.
+
+Mini RailWay 0.73.1: corrección de autenticación de la 0.73.
+Acceso a cuentas existentes separado de la vinculación de invitados, retorno
+explícito a /mini-railway/, perfil, cierre de sesión y copia local de récords
+del invitado importable por elección. NO requiere SQL. Sigue los pasos de
+SUPABASE_SETUP.md (apartado 0.73.1).

@@ -13,6 +13,49 @@ let sessionStartedAt = 0;
 let syncTimer = null;
 let initialized = false;
 let initializationPromise = null;
+let clientPromise = null, sessionPromise = null, flushPromise = null;
+let accountBusy = false, currentUser = null;
+const GUEST_BACKUP = 'miniRailway.guestRecords.v1';
+const AUTH_RETURN = 'miniRailway.authReturn.v1';
+const HOME_URL = location.origin === 'https://kaxiii.github.io'
+  ? 'https://kaxiii.github.io/mini-railway/'
+  : new URL('./', location.href).href;
+const callbackParams = new URLSearchParams(location.search);
+const callbackHash = new URLSearchParams(location.hash.slice(1));
+const callbackError = callbackParams.get('error_code') || callbackHash.get('error_code') || callbackParams.get('error') || callbackHash.get('error');
+const isAuthReturn = !!(callbackError || callbackParams.has('code') || callbackHash.has('access_token'));
+function safeRead(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function safeWrite(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+function clearReturn() { try { sessionStorage.removeItem(AUTH_RETURN); } catch {} }
+function tellAccount(message, show = false) {
+  window.dispatchEvent(new CustomEvent('mr:account-message', { detail: { message, show } }));
+}
+function accountError(error) {
+  const code = error?.code || String(error?.message || error || '');
+  if (/email_exists|identity_already_exists|already.*(registered|linked|in use)|user_already_exists/i.test(code))
+    return 'Esa cuenta ya existe. Selecciona «Entrar en mi cuenta» en lugar de vincularla al invitado.';
+  if (/otp_expired|flow_state|code_verifier|bad_code_verifier|expired/i.test(code))
+    return 'El enlace ha caducado o se abrió en otro navegador. Solicita uno nuevo y ábrelo en el mismo navegador.';
+  if (/manual.*link|identity.*link.*disabled/i.test(code)) return 'La vinculación manual no está habilitada en Supabase.';
+  if (/bearer|session|jwt/i.test(code)) return 'No hay una sesión válida. Recarga el juego e inténtalo de nuevo.';
+  if (/rate.limit|over_email_send_rate_limit|too many/i.test(code)) return 'Demasiadas solicitudes. Espera unos minutos antes de volver a intentarlo.';
+  if (/signup_disabled|user_not_found|otp_disabled/i.test(code)) return 'No se encontró una cuenta habilitada. Si eres nuevo, selecciona «Vincular invitado».';
+  if (/access_denied|cancel/i.test(code)) return 'El acceso se canceló. Puedes volver a intentarlo.';
+  if (error?.message && /^[¿¡]|[áéíóúñ]|^Primero |^Activa |^Hay otra |^Algunos /i.test(error.message)) return error.message;
+  console.warn('Error de acceso:', error?.code || error?.message || error);
+  return 'No se pudo completar el acceso. Comprueba tu conexión y la configuración de Supabase.';
+}
+function applyUser(user) {
+  const previous = userId;
+  currentUser = user || null;
+  userId = user?.id || null;
+  if (userId) window.MiniRailwayBridge?.switchRecordProfile?.(userId);
+  else if (previous) window.MiniRailwayBridge?.switchRecordProfile?.('local');
+  if (previous && userId !== previous) activeSession = null;
+  window.dispatchEvent(new CustomEvent('mr:account-changed', { detail: { user: currentUser } }));
+  if (getConsent() === 'no') setStatus('Estadísticas desactivadas · juego local');
+  else if (currentUser) setStatus(currentUser.is_anonymous ? 'Estadísticas en la nube activas · jugador invitado' : 'Estadísticas en la nube activas · sesión iniciada');
+}
 let approximateLocation = null;
 const LOCATION_KEY = 'miniRailway.ipLocation.v1';
 
@@ -46,90 +89,113 @@ function setConsent(value) {
   try { localStorage.setItem(CONSENT_KEY, value); } catch {}
 }
 
+async function getClient() {
+  if (supabase) return supabase;
+  if (clientPromise) return clientPromise;
+  clientPromise = (async () => {
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+    supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' },
+      global: { headers: { 'x-mini-railway-version': APP_VERSION } }
+    });
+    supabase.auth.onAuthStateChange((event, session) => {
+      // No esperar otras llamadas de Supabase dentro de este callback.
+      setTimeout(() => {
+        applyUser(session?.user || null);
+        if (session?.user && ['SIGNED_IN', 'USER_UPDATED'].includes(event) && getConsent() !== 'no' && !accountBusy)
+          syncPersonalRecords().catch(console.warn);
+      }, 0);
+    });
+    return supabase;
+  })();
+  try { return await clientPromise; }
+  finally { clientPromise = null; }
+}
+
+async function ensureSession(allowAnonymous = true) {
+  if (sessionPromise) return sessionPromise;
+  sessionPromise = (async () => {
+    const db = await getClient();
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    let session = data?.session;
+    if (!session && allowAnonymous) {
+      const result = await db.auth.signInAnonymously();
+      if (result.error) throw result.error;
+      session = result.data?.session;
+    }
+    if (!session?.access_token) return null;
+    applyUser(session.user);
+    return session;
+  })();
+  try { return await sessionPromise; }
+  finally { sessionPromise = null; }
+}
 async function initializeCloud() {
-  if (supabase) return true;
+  if (initialized) return true;
   if (initializationPromise) return initializationPromise;
-  if (initialized) initialized = false;
   initializationPromise = (async () => {
     try {
-      // Carga opcional: si no hay Internet, el juego sigue funcionando en local.
-      const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-      supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' },
-        global: { headers: { 'x-mini-railway-version': APP_VERSION } }
-      });
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      if (data.session?.user) userId = data.session.user.id;
-      else {
-        const { data: anon, error: anonError } = await supabase.auth.signInAnonymously();
-        if (anonError) throw anonError;
-        userId = anon.user.id;
-      }
+      const session = await ensureSession(getConsent() !== 'no');
+      if (!session) return false;
       initialized = true;
-      setStatus('Estadísticas en la nube activas · jugador anónimo');
-      await recordEvent('app_open', { platform, app_version: APP_VERSION });
-      try { await syncPersonalRecords(); } catch (error) { console.warn('Récords en la nube no disponibles todavía:', error.message); }
-      await flushPending();
+      if (getConsent() !== 'no') {
+        // Los datos pendientes anteriores conservan su propietario.
+        const pending = readPending();
+        pending.events = pending.events.map(e => ({ ...e, user_id: e.user_id || session.user.id }));
+        pending.sessions = pending.sessions.map(e => ({ ...e, user_id: e.user_id || session.user.id }));
+        writePending(pending);
+        await recordEvent('app_open', { platform, app_version: APP_VERSION });
+        try { await syncPersonalRecords(); } catch (error) { console.warn('Récords en la nube:', error.message); }
+        await flushPending();
+      }
       if (!syncTimer) syncTimer = setInterval(flushPending, 60000);
-      window.addEventListener('online', flushPending);
       return true;
     } catch (error) {
-      console.warn('Mini RailWay: Supabase no disponible', error);
-      supabase = null;
-      userId = null;
       initialized = false;
-      const message = String(error?.message || error || 'Error de conexión');
-      setStatus(message.toLowerCase().includes('anonymous') || message.toLowerCase().includes('disabled')
-        ? 'Supabase conectado, pero debes activar Anonymous Sign-Ins en Authentication.'
-        : 'Estadísticas no disponibles · el juego sigue funcionando en local');
+      console.warn('Mini RailWay: Supabase no disponible', error);
+      if (getConsent() !== 'no') setStatus('Estadísticas no disponibles · el juego sigue funcionando en local');
       return false;
     }
   })();
-  const result = await initializationPromise;
-  initializationPromise = null;
-  return result;
+  try { return await initializationPromise; }
+  finally { initializationPromise = null; }
 }
-
 async function ensureUser() {
-  if (!supabase && !(await initializeCloud())) return null;
-  if (userId) return userId;
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  if (data.session?.user) userId = data.session.user.id;
-  else {
-    const { data: anon, error: anonError } = await supabase.auth.signInAnonymously();
-    if (anonError) throw anonError;
-    userId = anon.user.id;
-  }
-  return userId;
+  if (accountBusy || getConsent() === 'no') return null;
+  return (await ensureSession(true))?.user?.id || null;
 }
 
 async function syncPersonalRecords() {
-  if (!supabase || !userId) return;
-  const { data, error } = await supabase.from('map_records').select('map_id,passengers');
+  const uid = userId;
+  if (!supabase || !uid || getConsent() === 'no') return;
+  const { data, error } = await supabase.from('map_records').select('map_id,passengers').eq('user_id',uid).eq('mode','classic');
   if (error) throw error;
+  if (uid !== userId) return;
   for (const row of data || []) window.MiniRailwayBridge?.mergeRecord?.(row.map_id, Number(row.passengers));
 }
 
 async function savePersonalRecord(mapId, passengers, mode) {
-  if (mode !== 'classic' || !mapId || !Number.isFinite(passengers)) return;
+  if (mode !== 'classic' || !mapId || !Number.isFinite(passengers)) return false;
   try {
     const uid = await ensureUser();
+    if (!uid) return false;
     const { data: current, error: readError } = await supabase.from('map_records').select('passengers').eq('user_id', uid).eq('map_id', mapId).maybeSingle();
     if (readError) throw readError;
     const best = Math.max(Number(current?.passengers || 0), Math.floor(passengers));
     const { error } = await supabase.from('map_records').upsert({ user_id: uid, map_id: mapId, passengers: best, mode: 'classic', updated_at: new Date().toISOString() }, { onConflict: 'user_id,map_id' });
     if (error) throw error;
-    window.MiniRailwayBridge?.mergeRecord?.(mapId, best);
-  } catch (error) { console.warn('No se pudo sincronizar el récord personal:', error.message); }
+    if (uid === userId) window.MiniRailwayBridge?.mergeRecord?.(mapId, best);
+    return true;
+  } catch (error) { console.warn('No se pudo sincronizar el récord personal:', error.message); return false; }
 }
 
 async function recordEvent(eventName, properties = {}) {
-  const event = { id: uuid(), event_name: eventName, properties, created_at: new Date().toISOString() };
+  const event = { id: uuid(), user_id: userId, event_name: eventName, properties, created_at: new Date().toISOString() };
   try {
     const uid = await ensureUser();
     if (!uid) throw new Error('No hay sesión de jugador');
+    event.user_id = uid;
     const { error } = await supabase.from('analytics_events').insert({ ...event, user_id: uid });
     if (error) throw error;
   } catch (error) {
@@ -146,7 +212,7 @@ function buildSession(status = 'playing', outcome = null) {
   if (!activeSession) return null;
   return {
     id: activeSession.id,
-    user_id: userId || activeSession.user_id,
+    user_id: activeSession.user_id || userId,
     map_id: s.mapId || activeSession.map_id,
     mode: s.mode || activeSession.mode || 'classic',
     rail_type: s.railType || activeSession.rail_type || 'local',
@@ -189,38 +255,35 @@ async function saveActiveSession(status = 'playing', outcome = null) {
 }
 
 async function flushPending() {
-  if (getConsent() === 'no' || !navigator.onLine) return;
-  try {
-    const uid = await ensureUser();
-    if (!uid) return;
-    const pending = readPending();
-    const remainingSessions = [];
-    for (const row of pending.sessions) {
-      const { error } = await supabase.from('game_sessions').upsert({ ...row, user_id: uid }, { onConflict: 'id' });
-      if (error) { remainingSessions.push(row); console.warn('No se pudo sincronizar partida:', error.message); }
-    }
-    const remainingEvents = [];
-    for (const event of pending.events) {
-      const { error } = await supabase.from('analytics_events').upsert({ ...event, user_id: uid }, { onConflict: 'id' });
-      if (error) { remainingEvents.push(event); console.warn('No se pudo sincronizar evento:', error.message); }
-    }
-    writePending({ sessions: remainingSessions, events: remainingEvents });
-    if (activeSession) {
-      const row = buildSession(activeSession.status || 'playing', activeSession.outcome || null);
-      if (row) {
-        const { error } = await supabase.from('game_sessions').upsert({ ...row, user_id: uid }, { onConflict: 'id' });
-        if (error) console.warn('No se pudo actualizar la sesión:', error.message);
-        else {
-          const left = readPending();
-          left.sessions = left.sessions.filter(item => item.id !== row.id);
-          writePending(left);
+  if (accountBusy || getConsent() === 'no' || !navigator.onLine) return;
+  if (flushPromise) return flushPromise;
+  flushPromise = (async () => {
+    try {
+      const uid = await ensureUser();
+      if (!uid) return;
+      if (activeSession && (!activeSession.user_id || activeSession.user_id === uid)) {
+        activeSession.user_id = uid;
+        const row = buildSession(activeSession.status || 'playing', activeSession.outcome || null);
+        if (row) queueSession(row);
+      }
+      const pending = readPending();
+      for (const [kind, table] of [['sessions','game_sessions'],['events','analytics_events']]) {
+        for (const row of pending[kind]) {
+          if (accountBusy || userId !== uid || getConsent() === 'no') return;
+          if (row.user_id && row.user_id !== uid) continue;
+          const { error } = await supabase.from(table).upsert({ ...row, user_id: uid }, { onConflict: 'id' });
+          if (error) { console.warn('Sincronización pendiente:', error.message); continue; }
+          const latest = readPending();
+          latest[kind] = latest[kind].filter(item => item.id !== row.id || JSON.stringify(item) !== JSON.stringify(row));
+          writePending(latest);
         }
       }
-    }
-  } catch (error) {
-    console.warn('Sincronización pendiente:', error.message || error);
-  }
+    } catch (error) { console.warn('Sincronización pendiente:', error.message || error); }
+  })();
+  try { await flushPromise; }
+  finally { flushPromise = null; }
 }
+window.addEventListener('online', flushPending);
 
 async function getApproximateLocation() {
   if (approximateLocation) return approximateLocation;
@@ -266,7 +329,7 @@ async function getApproximateLocation() {
 }
 
 async function startGame(detail = {}) {
-  if (getConsent() === 'no') return;
+  if (getConsent() === 'no' || accountBusy) return;
   if (activeSession) await saveActiveSession('abandoned', 'abandoned');
   const s = snapshot();
   const locationPromise = getApproximateLocation();
@@ -310,23 +373,94 @@ async function endGame(detail = {}) {
   sessionStartedAt = 0;
 }
 
-// Preparado para vincular una identidad más adelante, sin cambiar el user_id ni perder partidas.
-async function linkEmail(email) {
-  if (!(await ensureUser())) throw new Error('No hay sesión activa');
-  const { data, error } = await supabase.auth.updateUser({ email });
-  if (error) throw error;
-  return data;
+async function prepareAccount(mode) {
+  if (accountBusy) throw new Error('Hay otra solicitud de acceso en curso.');
+  if (initializationPromise) await initializationPromise;
+  if (flushPromise) await flushPromise;
+  accountBusy = true;
+  try {
+    const db = await getClient();
+    const session = await ensureSession(mode === 'link');
+    if (mode === 'link' && !session?.user?.is_anonymous)
+      throw new Error('La vinculación requiere un jugador invitado.');
+    if (session?.user?.id) {
+      const pending = readPending();
+      for (const kind of ['sessions','events']) pending[kind] = pending[kind].map(row => ({...row,user_id:row.user_id || session.user.id}));
+      writePending(pending);
+    }
+    if (session?.user?.is_anonymous && mode === 'login') {
+      // Conservar los mejores récords del invitado en este dispositivo;
+      // nunca se reasignan partidas históricas a otra cuenta.
+      const records = window.MiniRailwayBridge?.getRecords?.() || {};
+      if (getConsent() !== 'no') {
+        const { data } = await db.from('map_records').select('map_id,passengers').eq('user_id',session.user.id).eq('mode','classic');
+        for (const row of data || []) records[row.map_id] = Math.max(records[row.map_id] || 0, Number(row.passengers)||0);
+      }
+      const backup = safeRead(GUEST_BACKUP) || {};
+      for (const [map, score] of Object.entries(records)) if (score > 0) backup[map] = Math.max(backup[map]||0, score);
+      safeWrite(GUEST_BACKUP, backup);
+    }
+    try { sessionStorage.setItem(AUTH_RETURN, mode); } catch {}
+    return db;
+  } catch (error) { accountBusy = false; throw error; }
 }
-async function linkGoogle() {
-  if (!(await ensureUser())) throw new Error('No hay sesión activa');
-  const { data, error } = await supabase.auth.linkIdentity({ provider: 'google' });
-  if (error) throw error;
-  return data;
+async function accountGoogle(mode = 'login') {
+  const db = await prepareAccount(mode);
+  try {
+    const options = { redirectTo: HOME_URL, skipBrowserRedirect: true };
+    const result = mode === 'link'
+      ? await db.auth.linkIdentity({ provider: 'google', options })
+      : await db.auth.signInWithOAuth({ provider: 'google', options });
+    if (result.error) throw result.error;
+    if (!result.data?.url) throw new Error('Google no devolvió una URL de acceso.');
+    location.assign(result.data.url);
+  } catch (error) { clearReturn(); throw error; }
+  finally { accountBusy = false; }
+}
+async function accountEmail(email, mode = 'login') {
+  const db = await prepareAccount(mode);
+  try {
+    const result = mode === 'link'
+      ? await db.auth.updateUser({ email }, { emailRedirectTo: HOME_URL })
+      : await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: HOME_URL } });
+    if (result.error) throw result.error;
+    return result.data;
+  } catch (error) { clearReturn(); throw error; }
+  finally { accountBusy = false; }
+}
+async function logout() {
+  if (accountBusy) return;
+  if (flushPromise) await flushPromise;
+  accountBusy = true;
+  try {
+    const db = await getClient();
+    const { error } = await db.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    applyUser(null);
+    initialized = false;
+    activeSession = null;
+    clearReturn();
+  } finally { accountBusy = false; }
+  if (getConsent() !== 'no') await initializeCloud();
+}
+async function importGuestRecords() {
+  if (!currentUser || currentUser.is_anonymous) throw new Error('Primero inicia sesión.');
+  if (getConsent() === 'no') throw new Error('Activa la sincronización si quieres importar récords a la nube.');
+  const backup = safeRead(GUEST_BACKUP) || {};
+  let failures = 0, imported = 0;
+  for (const [map, score] of Object.entries(backup)) {
+    if (!Number.isSafeInteger(score) || score <= 0) continue;
+    if (await savePersonalRecord(map, score, 'classic')) imported++;
+    else failures++;
+  }
+  if (failures) throw new Error('Algunos récords no se pudieron guardar. La copia sigue disponible en este dispositivo.');
+  try { localStorage.removeItem(GUEST_BACKUP); } catch {}
+  return imported;
 }
 window.MiniRailwayCloud = {
-  getStatus: () => ({ enabled: !!supabase, userId, consent: getConsent() }),
-  linkEmail,
-  linkGoogle,
+  getStatus: () => ({ enabled: !!supabase, userId, user: currentUser, consent: getConsent(),
+    guestBackup: Object.values(safeRead(GUEST_BACKUP)||{}).some(v => v>0) }),
+  accountGoogle, accountEmail, logout, importGuestRecords, accountError,
   async refresh() { await flushPending(); },
   async disableAnalytics() {
     setConsent('no');
@@ -339,10 +473,13 @@ window.MiniRailwayCloud = {
     setConsent('yes');
     if (consentNode) consentNode.hidden = true;
     setStatus('Conectando con Supabase…');
+    initialized = false;
     await initializeCloud();
     await flushPending();
   }
 };
+acceptNode?.addEventListener('click', () => window.MiniRailwayCloud.enableAnalytics());
+rejectNode?.addEventListener('click', () => window.MiniRailwayCloud.disableAnalytics());
 
 const privacyButton = document.createElement('button');
 privacyButton.type = 'button';
@@ -354,19 +491,30 @@ privacyButton.addEventListener('click', () => {
   consentNode.hidden = !consentNode.hidden;
 });
 const consent = getConsent();
-if (consent === 'no') {
-  if (consentNode) consentNode.hidden = false;
-  setStatus('Sincronización desactivada · juego local');
-} else {
-  // La sincronización de estadísticas de juego queda activa por defecto en instalaciones nuevas.
-  if (consent !== 'yes') setConsent('yes');
-  if (consentNode) consentNode.hidden = true;
-  setStatus('Estadísticas de juego activas · sincronización automática');
-  initializeCloud();
-}
+if (consent !== 'no' && consent !== 'yes') setConsent('yes');
+if (consentNode) consentNode.hidden = true;
+setStatus(consent === 'no' ? 'Sincronización desactivada · juego local' : 'Conectando con Supabase…');
+(async () => {
+  try {
+    if (isAuthReturn) {
+      const db = await getClient();
+      const { data, error } = await db.auth.getSession(); // PKCE gestiona el código de retorno.
+      if (data?.session) applyUser(data.session.user);
+      if (callbackError || error) tellAccount(accountError(error || { code: callbackError }), true);
+      else if (data?.session?.user && !data.session.user.is_anonymous) tellAccount('Sesión iniciada correctamente.', true);
+      else tellAccount('No se completó el acceso. Solicita un enlace nuevo desde este navegador.', true);
+      history.replaceState(null, '', HOME_URL);
+      clearReturn();
+    }
+    if (getConsent() !== 'no') await initializeCloud();
+    else if (!isAuthReturn) await ensureSession(false).catch(()=>{});
+  } catch (error) {
+    if (isAuthReturn) tellAccount(accountError(error), true);
+  }
+})();
 
 window.addEventListener('mr:game-start', event => { startGame(event.detail || {}); });
 window.addEventListener('mr:game-end', event => { endGame(event.detail || {}); });
 window.addEventListener('pagehide', () => { if (activeSession) saveActiveSession('playing'); });
-setInterval(() => { if (getConsent() !== 'no' && !supabase && navigator.onLine) initializeCloud(); }, 60000);
+setInterval(() => { if (getConsent() !== 'no' && !initialized && !accountBusy && navigator.onLine) initializeCloud(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushPending(); });

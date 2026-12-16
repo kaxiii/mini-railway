@@ -75,3 +75,56 @@ El menú de inicio incorpora «Iniciar sesión». La función vincula la sesión
 ## Mini RailWay 0.72 — acceso con Google
 
 En Supabase: Authentication → Sign In / Providers → Google, activa el proveedor e introduce el OAuth Client ID y Client Secret de Google Cloud. En Google Cloud configura la URL de callback que muestra Supabase (normalmente `https://<project-ref>.supabase.co/auth/v1/callback`). En Supabase → Authentication → URL Configuration añade la URL de GitHub Pages (`https://kaxiii.github.io/mini-railway/`) a Redirect URLs y configura Site URL. El botón utiliza `supabase.auth.linkIdentity({ provider: 'google' })` para vincular Google con la sesión anónima actual, sin crear deliberadamente otro jugador. La vinculación requiere que Identity Linking esté habilitado en Supabase y que Google esté configurado.
+
+## Mini RailWay 0.73 — corrección OAuth Google
+
+La vinculación ahora espera a Supabase, comprueba que exista una sesión y un access token, renueva la sesión si está a punto de caducar y luego inicia `linkIdentity` con retorno a la URL actual. En el Dashboard de Supabase activa también **Authentication → Sign In / Providers (o Authentication → Settings) → User Signups / Allow manual linking / Enable Manual Linking** (la etiqueta puede variar). Comprueba que **Anonymous sign-ins** está habilitado, porque el jugador empieza con una cuenta anónima. Mantén Google activado y la URL `https://kaxiii.github.io/mini-railway/` en Redirect URLs. La opción de manual linking es una configuración del proyecto Supabase, no una opción de `createClient`.
+
+## Mini RailWay 0.73.1 — corrección de acceso y registro
+
+Esta actualización está basada en la versión 0.73 y no requiere migración SQL.
+
+1. En Supabase > Authentication > URL Configuration, establece Site URL en
+   https://kaxiii.github.io/mini-railway/
+   y añade esa misma URL exacta a Redirect URLs. Elimina la URL raíz
+   https://kaxiii.github.io/ de Redirect URLs si no hay otra aplicación que la necesite.
+2. En Authentication > Sign In / Providers, comprueba Email, Google y Anonymous
+   sign-ins. Activa Allow manual linking para convertir invitados en cuentas.
+3. En Google Cloud conserva la aplicación web con origen JavaScript
+   https://kaxiii.github.io y el URI de retorno OAuth
+   https://hlidtdkoemhfhgtqfhvl.supabase.co/auth/v1/callback.
+   No cambies las credenciales ni publiques el Client Secret.
+4. Si personalizaste los correos de Supabase, comprueba que los enlaces usen
+   la variable de confirmación de Supabase ({{ .ConfirmationURL }}) o respeten
+   RedirectTo; no deben apuntar directamente a la raíz del dominio.
+5. Sustituye todos los archivos de GitHub Pages por estos. Usa el botón de
+   actualización del juego si la PWA conserva la versión anterior.
+6. Solicita un enlace de correo nuevo y ábrelo en el mismo navegador y perfil
+   desde el que lo solicitaste (PKCE). Los enlaces anteriores que apuntaban
+   al dominio raíz no se corrigen retroactivamente.
+
+### Flujos de cuenta
+
+- Entrar en mi cuenta: Google usa signInWithOAuth; el correo usa
+  signInWithOtp con shouldCreateUser=false. Google también puede crear una
+  cuenta nueva, pero para convertir un invitado se recomienda Vincular invitado.
+- Vincular invitado: Google usa linkIdentity; el correo usa updateUser con
+  emailRedirectTo. Cuando funciona, conserva el mismo user_id y su historial.
+- Si la identidad ya pertenece a otro usuario, elige Entrar en mi cuenta.
+  No borres usuarios de Supabase. Se conserva una copia local de los mejores
+  récords del invitado y se ofrece importarlos desde Mi cuenta. La importación
+  no mueve sesiones antiguas, y toma la puntuación máxima por mapa.
+- Mi cuenta muestra la identidad autenticada y permite cerrar sesión. Los
+  registros locales se separan por usuario y las lecturas en la nube filtran
+  por el identificador de la cuenta activa. Los récords locales antiguos
+  se conservan al migrar; no borres los datos del navegador.
+- Si la sincronización está desactivada, el acceso a la cuenta sigue disponible.
+  Para importar o sincronizar récords en Supabase debe estar activada.
+
+### Verificación recomendada
+
+Prueba primero en tu navegador con una cuenta ya registrada: acceso Google,
+acceso correo, retorno correcto, perfil y cierre de sesión. Luego prueba
+vinculación desde un invitado con una cuenta de prueba nueva. El retorno
+OAuth y la entrega real de correos dependen de la configuración del proyecto;
+no han sido ejecutados contra el servicio de producción en esta entrega.
