@@ -181,7 +181,7 @@ async function saveActiveSession(status = 'playing', outcome = null) {
 }
 
 async function flushPending() {
-  if (!getConsent() || getConsent() !== 'yes' || !navigator.onLine) return;
+  if (getConsent() === 'no' || !navigator.onLine) return;
   try {
     const uid = await ensureUser();
     if (!uid) return;
@@ -215,7 +215,7 @@ async function flushPending() {
 }
 
 async function startGame(detail = {}) {
-  if (!getConsent() || getConsent() !== 'yes') return;
+  if (getConsent() === 'no') return;
   if (activeSession) await saveActiveSession('abandoned', 'abandoned');
   const s = snapshot();
   activeSession = {
@@ -229,7 +229,7 @@ async function startGame(detail = {}) {
 }
 
 async function endGame(detail = {}) {
-  if (!activeSession || activeSession.status === 'finished' || !getConsent() || getConsent() !== 'yes') return;
+  if (!activeSession || activeSession.status === 'finished' || getConsent() === 'no') return;
   activeSession.status = 'finished';
   activeSession.outcome = detail.outcome || 'unknown';
   await saveActiveSession('finished', activeSession.outcome);
@@ -267,43 +267,41 @@ window.MiniRailwayCloud = {
     setConsent('no');
     activeSession = null;
     writePending({ sessions: [], events: [] });
-    setStatus('Estadísticas desactivadas · juego local');
+    setStatus('Sincronización desactivada · juego local');
+    if (consentNode) consentNode.hidden = true;
   },
-  async enableAnalytics() { setConsent('yes'); await initializeCloud(); await flushPending(); }
+  async enableAnalytics() {
+    setConsent('yes');
+    if (consentNode) consentNode.hidden = true;
+    setStatus('Conectando con Supabase…');
+    await initializeCloud();
+    await flushPending();
+  }
 };
 
-acceptNode?.addEventListener('click', async () => {
-  setConsent('yes');
-  consentNode.hidden = true;
-  setStatus('Conectando con Supabase…');
-  await initializeCloud();
-});
-rejectNode?.addEventListener('click', () => {
-  setConsent('no');
-  activeSession = null;
-  writePending({ sessions: [], events: [] });
-  consentNode.hidden = true;
-  setStatus('Estadísticas desactivadas · juego local');
-});
-
 const privacyButton = document.createElement('button');
-privacyButton.type = 'button'; privacyButton.textContent = 'Privacidad'; privacyButton.style.cssText = 'display:block;margin:4px auto;padding:4px 9px;font-size:11px';
+privacyButton.type = 'button';
+privacyButton.textContent = 'Privacidad y sincronización';
+privacyButton.style.cssText = 'display:block;margin:4px auto;padding:4px 9px;font-size:11px';
 statusNode?.after(privacyButton);
-privacyButton.addEventListener('click', () => { consentNode.hidden = !consentNode.hidden; });
+privacyButton.addEventListener('click', () => {
+  if (!consentNode) return;
+  consentNode.hidden = !consentNode.hidden;
+});
 const consent = getConsent();
-if (consent === 'yes') {
-  consentNode.hidden = true;
-  setStatus('Conectando con Supabase…');
-  initializeCloud();
-} else if (consent === 'no') {
-  consentNode.hidden = true;
-  setStatus('Estadísticas desactivadas · juego local');
+if (consent === 'no') {
+  if (consentNode) consentNode.hidden = false;
+  setStatus('Sincronización desactivada · juego local');
 } else {
-  consentNode.hidden = false;
-  setStatus('Elige si quieres compartir estadísticas anónimas');
+  // La sincronización de estadísticas de juego queda activa por defecto en instalaciones nuevas.
+  if (consent !== 'yes') setConsent('yes');
+  if (consentNode) consentNode.hidden = true;
+  setStatus('Estadísticas de juego activas · sincronización automática');
+  initializeCloud();
 }
+
 window.addEventListener('mr:game-start', event => { startGame(event.detail || {}); });
 window.addEventListener('mr:game-end', event => { endGame(event.detail || {}); });
 window.addEventListener('pagehide', () => { if (activeSession) saveActiveSession('playing'); });
-setInterval(() => { if (getConsent() === 'yes' && !supabase && navigator.onLine) initializeCloud(); }, 60000);
+setInterval(() => { if (getConsent() !== 'no' && !supabase && navigator.onLine) initializeCloud(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushPending(); });
