@@ -107,3 +107,52 @@ Mini RailWay 0.74 — nueva pantalla de inicio.
 - Sin cambios SQL. Se conserva la configuración de Supabase y los récords locales.
 Para publicar, sustituye los archivos del repositorio de GitHub Pages por los de este paquete.
 Si la versión anterior solicita confirmar la primera actualización, acéptala una vez: el nuevo comportamiento comienza con la 0.74.
+
+Mini RailWay 0.75 — tarjetas, nuevos mapas y locomotoras.
+- Las tres tarjetas secundarias del menú (Clasificación mundial, Estadísticas e Importación y JSON) incorporan ilustraciones vectoriales propias. Estadísticas pasa del pie de página a esta fila.
+- Cercanías y Larga distancia utilizan tarjetas grandes ilustradas en perspectiva como las de Clásico y Creativo, con layouts urbanos e interurbanos diferentes.
+- Vladivostok (60 estaciones) y Mumbai (94 estaciones) están en Cercanías. Incluyen estaciones metropolitanas, aeropuertos y puertos; las costas, islas, ríos, lagos y montañas tienen trazados esquemáticos octilineales. Los emplazamientos se han adaptado a la cuadrícula del juego, no son coordenadas cartográficas exactas.
+- Los dos mapas están integrados en las estadísticas de mapas, el registro de récords, el filtro de clasificación mundial y la telemetría existente.
+- La locomotora durante la circulación y al arrastrarla usa la misma silueta curva y proporciones del icono del depósito, orientada en el sentido de marcha. Se mantienen los colores de línea y las barras de ocupación.
+- Sin cambios SQL ni de configuración de autenticación. Se mantienen los récords locales, la sincronización y la actualización automática de la versión anterior.
+
+Referencias geográficas para los nuevos diseños esquemáticos (sin reutilizar imágenes de estas fuentes):
+Vladivostok: UNEP/NOWPAP, figuras 13 y 14 sobre las bahías de Amur y Ussuri:
+https://cearac.nowpap.org/nowpap/wp-content/uploads/2023/12/mt11-Annex07.pdf
+Mumbai: Brihanmumbai Municipal Corporation, evaluación de vulnerabilidad climática, figura 1B:
+https://mcgm.gov.in/irj/go/km/docs/documents/Environment/Climate/VULNERABILITY%20ASSESSMENT%20REPORT%20-%20MCAP.pdf
+
+Mini RailWay 0.76 — vías, noche, importes enteros y Georgia.
+- Las vías que comparten trazado quedan juntas al variar el zoom; en los giros los tramos se unen por el extremo real de cada vía. Los tramos que circulan en sentido contrario mantienen su orden.
+- El mapa nocturno usa un fondo gris medio, con agua y relieve adaptados a ese contraste.
+- Los ingresos, gastos, devoluciones, multas, saldos y etiquetas se calculan y muestran como euros enteros. Cada operación se redondea al euro más próximo; por ejemplo, una multa de 1,8 € pasa a 2 €.
+- Georgia (el país) se incorpora a Larga distancia con 77 estaciones, aeropuertos y puertos. Los territorios vecinos se muestran en gris. El dibujo es esquemático y no sirve como representación cartográfica precisa.
+- Integrado en estadísticas, récords y clasificación. Sin SQL nuevo ni cambios en la configuración de Supabase.
+Referencia geográfica utilizada: https://www.un.org/geospatial/sites/default/files/files/documents/2020/Apr/georgia_3780_r6_sep15_120.pdf
+
+Mini RailWay 0.77 — selector de mapas, Francia y Baréin.
+- Tarjetas más compactas con el nombre sobre la línea de color, récord en la parte inferior y dos caras: usa ⓘ para ver el número de estaciones principales, grandes, medias y pequeñas; ↶ vuelve al mapa. Ambos lados permiten comenzar la partida.
+- La vía que cruza el fondo y la de la tarjeta usan el mismo ancho, color y patrón. La lista conserva el desplazamiento táctil y con teclado, oculta la barra horizontal y ofrece flechas en los extremos.
+- Francia redibujada con silueta y países vecinos, Córcega, mar Mediterráneo, canal de la Mancha, ríos, Pirineos, Alpes y Macizo Central. Incluye 55 estaciones.
+- Nuevo mapa nacional de Baréin: isla principal, Muharraq, Sitra, Hawar, Umm an Nasan, regiones vecinas, 46 estaciones y enlaces costeros esquemáticos. Se encuentra en Larga distancia.
+- Costas, fronteras y accidentes usan líneas de 0°, 45° y 90°. Los mapas son interpretaciones esquemáticas y algunas estaciones costeras se han desplazado para mantenerlas en tierra.
+- Récords, filtros de clasificación, estadísticas, autenticación y actualización automática se mantienen; no se necesita SQL adicional.
+Fuentes geográficas consultadas para orientar los diseños originales: Institut national de l'information géographique et forestière (Francia), https://www.ign.fr/publications-de-l-ign/Education/Ressources/fonds_de_cartes/carte_fluviale_5400k_Sans_Toponyme.pdf y Naciones Unidas (Baréin), https://www.un.org/geospatial/sites/www.un.org.geospatial/files/files/documents/2020/May/bahrain_3868_r1_nov03.pdf
+
+Mini RailWay 0.78 — selección, zoom y mapas nacionales.
+- En el paso de elegir mapa se ocultan los accesos inferiores a clasificación, estadísticas e importación; vuelven a mostrarse en los pasos anteriores.
+- La línea de cada fila y el nombre se muestran entre la vista del mapa y el récord. El reverso sigue mostrando el número de estaciones por tipo y ambos lados permiten jugar.
+- Las flechas laterales solo se muestran en la dirección donde quedan mapas por ver; se recalculan al desplazarse y al cambiar el tamaño de la ventana. Los carruseles mantienen el desplazamiento táctil y con teclado, sin barra visible.
+- En mapas de gran extensión, los símbolos de ciudades aumentan progresivamente en pantalla al alejar el zoom; la selección de estaciones y los controles de extremo usan el mismo tamaño visual.
+- Kantō: nueva costa de la bahía de Tokio abierta al canal de Uraga, penínsulas de Bōsō y Miura, relieve y ríos, con 80 estaciones.
+- Península Ibérica: costa atlántica y mediterránea, relieve, ríos, Francia, Marruecos, Portugal, España y Ceuta con trazado octilineal; se conservan las 117 estaciones y los récords del mapa.
+- Italia es un nuevo mapa nacional de larga distancia con 80 estaciones, Alpes, Apeninos, Sicilia, Cerdeña y vecinos; incluido en estadísticas y clasificación.
+- Los mapas son esquemáticos: algunas localidades se han desplazado para mantenerlas en tierra y legibles. Costas, fronteras y accidentes usan líneas horizontales, verticales y diagonales de 45°.
+- No requiere migraciones SQL ni cambios de autenticación; se conservan los identificadores y récords de Kantō y Península Ibérica.
+Referencias geográficas: https://www.city.tateyama.chiba.jp/files/300393355.pdf ; https://www.miteco.gob.es/es/costas/temas/proteccion-costa/conociendo-litoral/zonas-litorales-espanolas/clasificacion-geografica/costa-cantabrica-galicia.html ; https://www.labelthediagram.com/italy-physical-map/
+
+Mini RailWay 0.78.1 — corrección de parpadeo.
+- Corrige una oscilación de medición del carrusel cuando las tarjetas ocupaban menos que la fila: ocultar las flechas ampliaba la lista y la medición volvía a activar las flechas en un ciclo.
+- El fondo geográfico permanece montado al actualizar los elementos de la partida; las ciudades, vías y trenes se siguen actualizando normalmente.
+- Se mantienen los mapas, los récords, las cuentas y la configuración de la versión 0.78. No necesita nuevas migraciones SQL.
+- Para instalar, reemplaza los archivos de GitHub Pages por los de este paquete; la actualización automática se aplica al volver al menú, cuando sea seguro.

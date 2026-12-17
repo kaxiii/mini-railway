@@ -132,3 +132,23 @@ no han sido ejecutados contra el servicio de producción en esta entrega.
 ## Mini RailWay 0.74 — nuevo inicio
 
 No requiere ejecutar SQL ni modificar OAuth o la configuración existente de Supabase. Se mantienen los flujos de autenticación de la 0.73.1. Publica los archivos del paquete en la misma ruta de GitHub Pages.
+
+## Mini RailWay 0.75 — interfaz y nuevos mapas
+
+No requiere ejecutar migraciones SQL ni modificar OAuth o la configuración de Supabase. Los nuevos mapas usan los identificadores `vladivostok` y `mumbai`, admitidos por las columnas de texto existentes para sesiones, eventos y récords. Sustituye los archivos del repositorio por este paquete; el service worker instalará la nueva versión cuando sea seguro.
+
+## Mini RailWay 0.76
+
+Georgia utiliza el identificador de mapa `georgia` y queda disponible en las tablas y funciones existentes. Esta versión no necesita nuevas migraciones SQL ni cambios en OAuth o Supabase.
+
+## Mini RailWay 0.77
+
+Baréin se identifica como `bahrain` en sesiones, récords y clasificación. Francia conserva `france`; sus récords anteriores siguen siendo compatibles. No se necesitan migraciones SQL ni cambios en OAuth o Supabase.
+
+## Mini RailWay 0.78
+
+El nuevo mapa nacional utiliza el identificador `italy`; Kantō y la Península Ibérica conservan `tokyo` y `spain`. No hay cambios en SQL ni en la configuración de autenticación.
+
+## Mini RailWay 0.78.1
+
+Corrección visual del selector y del fondo de los mapas. No necesita nuevas migraciones SQL ni cambios en OAuth o Supabase.
