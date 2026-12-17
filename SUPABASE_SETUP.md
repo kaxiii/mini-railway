@@ -128,3 +128,7 @@ acceso correo, retorno correcto, perfil y cierre de sesión. Luego prueba
 vinculación desde un invitado con una cuenta de prueba nueva. El retorno
 OAuth y la entrega real de correos dependen de la configuración del proyecto;
 no han sido ejecutados contra el servicio de producción en esta entrega.
+
+## Mini RailWay 0.74 — nuevo inicio
+
+No requiere ejecutar SQL ni modificar OAuth o la configuración existente de Supabase. Se mantienen los flujos de autenticación de la 0.73.1. Publica los archivos del paquete en la misma ruta de GitHub Pages.

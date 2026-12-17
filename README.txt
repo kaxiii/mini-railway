@@ -95,3 +95,15 @@ Acceso a cuentas existentes separado de la vinculación de invitados, retorno
 explícito a /mini-railway/, perfil, cierre de sesión y copia local de récords
 del invitado importable por elección. NO requiere SQL. Sigue los pasos de
 SUPABASE_SETUP.md (apartado 0.73.1).
+
+Mini RailWay 0.74 — nueva pantalla de inicio.
+- Barra superior: instalación PWA, acceso de cuenta y nombre del jugador registrado.
+- Tarjetas grandes de modos de juego con escenas ferroviarias vectoriales en perspectiva.
+- Clasificación mundial e importación/exportación/vinculación JSON en diálogo central.
+- Pie con sincronización de nube, privacidad, estadísticas, administración, tema y versión.
+- Comprobación automática en segundo plano cada 5 minutos y al recuperar conexión o volver a la página.
+  La nueva versión se activa y recarga cuando es seguro hacerlo desde el menú (no durante la partida ni con un diálogo de cuenta/importación abierto).
+- El vínculo para escritura en JSON requiere la File System Access API; dura hasta recargar o cambiar de perfil. El diálogo mantiene disponible Importar y Exportar en otros navegadores.
+- Sin cambios SQL. Se conserva la configuración de Supabase y los récords locales.
+Para publicar, sustituye los archivos del repositorio de GitHub Pages por los de este paquete.
+Si la versión anterior solicita confirmar la primera actualización, acéptala una vez: el nuevo comportamiento comienza con la 0.74.

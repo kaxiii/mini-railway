@@ -1,4 +1,4 @@
-const VERSION='0.73.1',CACHE='mini-railway-v731';
+const VERSION='0.74',CACHE='mini-railway-v74';
 const FILES=['./','./index.html','./mini_railway_maps.js','./mini_railway_scores.json','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./analytics.js','./supabase-config.js','./leaderboard.html','./admin.html'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')e.waitUntil(self.skipWaiting());if(e.data?.type==='VERSION')e.source?.postMessage({type:'VERSION',version:VERSION});});

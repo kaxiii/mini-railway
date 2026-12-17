@@ -467,11 +467,11 @@ window.MiniRailwayCloud = {
     activeSession = null;
     writePending({ sessions: [], events: [] });
     setStatus('Sincronización desactivada · juego local');
-    if (consentNode) consentNode.hidden = true;
+    showPrivacy(false);
   },
   async enableAnalytics() {
     setConsent('yes');
-    if (consentNode) consentNode.hidden = true;
+    showPrivacy(false);
     setStatus('Conectando con Supabase…');
     initialized = false;
     await initializeCloud();
@@ -481,18 +481,19 @@ window.MiniRailwayCloud = {
 acceptNode?.addEventListener('click', () => window.MiniRailwayCloud.enableAnalytics());
 rejectNode?.addEventListener('click', () => window.MiniRailwayCloud.disableAnalytics());
 
-const privacyButton = document.createElement('button');
-privacyButton.type = 'button';
-privacyButton.textContent = 'Privacidad y sincronización';
-privacyButton.style.cssText = 'display:block;margin:4px auto;padding:4px 9px;font-size:11px';
-statusNode?.after(privacyButton);
-privacyButton.addEventListener('click', () => {
+const privacyButton = document.getElementById('privacyHome');
+function showPrivacy(open) {
+  if (consentNode) consentNode.hidden = !open;
+  privacyButton?.setAttribute?.('aria-expanded', String(open));
+}
+privacyButton?.addEventListener('click', () => {
   if (!consentNode) return;
-  consentNode.hidden = !consentNode.hidden;
+  showPrivacy(consentNode.hidden);
+  if (!consentNode.hidden) consentNode.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
 });
 const consent = getConsent();
 if (consent !== 'no' && consent !== 'yes') setConsent('yes');
-if (consentNode) consentNode.hidden = true;
+showPrivacy(false);
 setStatus(consent === 'no' ? 'Sincronización desactivada · juego local' : 'Conectando con Supabase…');
 (async () => {
   try {
