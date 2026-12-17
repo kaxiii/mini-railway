@@ -152,3 +152,13 @@ El nuevo mapa nacional utiliza el identificador `italy`; Kantō y la Península 
 ## Mini RailWay 0.78.1
 
 Corrección visual del selector y del fondo de los mapas. No necesita nuevas migraciones SQL ni cambios en OAuth o Supabase.
+
+## Mini RailWay 0.79 — clasificación y desbloqueos
+
+La clasificación publicada devolvía PGRST202 (no existe `public.get_world_leaderboard(p_limit, p_map_id)` en la caché). En el proyecto del juego, ejecuta `fix_leaderboard_v79.sql` en SQL Editor después de confirmar que existe `public.map_records`; este archivo crea la función limitada con alias pseudónimos, concede su ejecución para la clasificación pública y solicita una actualización de caché. No ejecuta migraciones de estadísticas ni elimina datos. Si falta `map_records`, primero se necesita `supabase_schema.sql`.
+
+Las victorias de Clásico se almacenan en el perfil local y se recuperan desde las propias partidas de `game_sessions` que tengan `mode=classic` y `outcome=victory`. El récord por sí solo no prueba una victoria. La recuperación de victorias y la subida de récords requieren que la sincronización esté activa y que las políticas existentes permitan al usuario leer sus partidas y guardar sus récords. Los JSON anteriores siguen admitidos; las nuevas exportaciones incluyen una lista opcional `wins`.
+
+## Mini RailWay 0.80
+
+Delhi usa el identificador `delhi` en partidas, récords y clasificación. Esta versión no necesita migraciones SQL nuevas. El archivo fix_leaderboard_v79.sql incluido conserva la corrección de comillas en la columna `position`; solo debes ejecutarlo si aún no aplicaste esa reparación de la clasificación.

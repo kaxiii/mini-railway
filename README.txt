@@ -1,3 +1,15 @@
+VERSIÓN 0.82 — VÍAS, CONTROLES Y VIENA–BRATISLAVA
+
+Las vías son ligeramente más finas en mapas grandes al acercar. Los controles para estirar las líneas aumentan con el tamaño de las ciudades. Se añade Viena–Bratislava a cercanías y a la clasificación. No requiere migraciones SQL nuevas.
+
+VERSIÓN 0.81 — VÍAS PARALELAS Y NUEVA YORK
+
+Las vías compartidas mantienen su orden al girar y aumentan de grosor al acercarse en mapas grandes. Se añade Nueva York a cercanías y a la clasificación; la región Asia occidental pasa a llamarse Oriente Medio. No requiere migraciones SQL nuevas.
+
+VERSIÓN 0.80.1 — CORRECCIÓN DE ZOOM Y TRAZADO
+
+En mapas grandes, las estaciones aumentan de tamaño al acercar; la vista lejana se mantiene. La vista previa del trazado usa el mismo grosor que las vías, incluyendo al cambiar el zoom. Se conserva el área amplia de selección de las líneas. No requiere cambios SQL.
+
 MINI RAILWAY 0.64 — PWA + SUPABASE + CLASIFICACIÓN MUNDIAL
 
 ARCHIVOS
@@ -156,3 +168,25 @@ Mini RailWay 0.78.1 — corrección de parpadeo.
 - El fondo geográfico permanece montado al actualizar los elementos de la partida; las ciudades, vías y trenes se siguen actualizando normalmente.
 - Se mantienen los mapas, los récords, las cuentas y la configuración de la versión 0.78. No necesita nuevas migraciones SQL.
 - Para instalar, reemplaza los archivos de GitHub Pages por los de este paquete; la actualización automática se aplica al volver al menú, cuando sea seguro.
+
+Mini RailWay 0.79 — clasificación, victorias, Nápoles y selección de líneas.
+
+CLASIFICACIÓN MUNDIAL: el sitio publicado devolvía PGRST202 porque no existía en el esquema la función pública get_world_leaderboard. Para repararla, abre Supabase > SQL Editor, crea una consulta, pega el contenido de fix_leaderboard_v79.sql y ejecútalo. El script necesita la tabla public.map_records instalada previamente por supabase_schema.sql y devuelve únicamente alias pseudónimos y puntuaciones. Se concede ejecución pública de esta función para permitir la clasificación mundial; no se publican correos ni UUID. La página ahora informa cuando falta la función, hay error de red o no hay puntuaciones, y deja de depender de una biblioteca externa para consultar la clasificación. Si no existen registros en la nube, la tabla seguirá vacía hasta que se sincronicen puntuaciones.
+
+- Los récords locales más altos de Clásico se reintentan al conectar y periódicamente cuando la nube está activa; los récords de la nube se integran en bloque sin recargar cada tarjeta individualmente.
+- El número del récord es más grande y la palabra Récord aparece debajo.
+- Nápoles cuenta con 78 estaciones, Vesubio, golfo de Nápoles, península de Sorrento, costa amalfitana e islas de Ischia, Procida y Capri. Costas, relieve y ríos son trazados originales esquemáticos a 0°, 45° y 90°; algunas estaciones se ajustan para mantenerlas en tierra.
+- Cada mapa de Creativo requiere haber ganado ese mapa en Clásico. Una derrota o puntuación, por alta que sea, no equivalen a una victoria. El bloqueo se verifica en la tarjeta y al iniciar el mapa. Las victorias se guardan por perfil en el navegador; si la sincronización está activa se recuperan también de partidas clásicas con outcome=victory guardadas en game_sessions. Los registros antiguos que solo contengan puntuación y no una victoria no permiten saber si se ganó y no se desbloquean automáticamente. La exportación JSON incorpora wins sin invalidar los JSON anteriores.
+- Los extremos y las vías tienen una zona de selección más amplia, adaptada a zoom y tacto; la pulsación central de una estación conserva su función.
+- Al finalizar, se captura el resultado antes de iniciar operaciones de red para que abrir otra partida no cambie el mapa o puntuación enviados. Se mantienen los récords y cuentas existentes.
+- Se ha probado la lógica con dobles de navegador/red; probar en navegador real tras publicar y ejecutar la corrección SQL.
+Fuente geográfica de referencia: https://sit.cittametropolitana.na.it/documenti/CITTA_METROPOLITANA.pdf
+
+Mini RailWay 0.80 — tamaño de ciudades al acercar y Delhi.
+- En mapas de gran extensión, la vista lejana mantiene el tamaño de las ciudades de la 0.79. Al acercarse, el tamaño visible deja de encogerse y aumenta gradualmente hasta un mínimo legible en pantalla (adaptado a ratón y pantalla táctil).
+- La zona de selección de cada ciudad y los extremos de las líneas usan el mismo escalado. El tamaño se recalcula también cuando cambia el tamaño de la ventana.
+- Nuevo mapa de Delhi en Cercanías: Nueva Delhi, Delhi antigua, Gurugram, Noida, Ghaziabad, Faridabad y otros lugares del área metropolitana, con 116 estaciones, el aeropuerto Indira Gandhi, ríos Yamuna e Hindon, canales y relieve de Aravalli. Incluido en estadísticas, récords y clasificación.
+- Trazado original esquemático con vías fluviales y relieve a 0°, 45° y 90°; algunas posiciones se ajustan para facilitar la lectura. Creativo se desbloquea al ganar el mapa en Clásico, como en los demás mapas.
+- No requiere migraciones SQL nuevas. Se conserva en este paquete el archivo fix_leaderboard_v79.sql corregido, por si aún no se ha ejecutado la reparación anterior.
+- El escalado y la selección se probaron en simulaciones de tamaños de pantalla y zoom; queda pendiente la comprobación visual en navegador real.
+Referencias geográficas: https://www.nidm.mha.gov.in/PDF/pubs/Yamuna_2025.pdf ; https://ncrpb.nic.in/pdf_files/05modified_ch01introduction.pdf

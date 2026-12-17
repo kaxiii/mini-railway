@@ -553,3 +553,171 @@ geography=function(){
  }
  geography=function(){return activeMap==='italy'?italyGeo():activeMap==='tokyo'?kantoGeo():activeMap==='spain'?spainGeo():prior()};
 })();
+// Nápoles and Campania: original schematic coastline and terrain, 0°, 45°, 90°.
+(function(){
+ const prev=geography;
+ const oct=(a,b)=>{let [x,y]=a,dx=b[0]-x,dy=b[1]-y,m=Math.min(Math.abs(dx),Math.abs(dy));return m&&Math.abs(dx)!==Math.abs(dy)?[[x+Math.sign(dx)*m,y+Math.sign(dy)*m],b]:[b]};
+ const pts=(p,closed=false)=>{p=p.map(([x,y])=>[Math.round(x),Math.round(y)]);let out=[p[0]];for(let i=1;i<p.length;i++)out.push(...oct(p[i-1],p[i]));if(closed)out.push(...oct(p.at(-1),p[0]));return out};
+ const path=(p,closed=false)=>pts(p,closed).map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(closed?' Z':'');
+ const area=(p,c,extra='')=>`<path d="${path(p,true)}" fill="${c}" ${extra}/>`;
+ const line=(p,c,w)=>`<path d="${path(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const label=(x,y,n,c='#71816a',size=22)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle" pointer-events="none">${n}</text>`;
+ const land='#f5f4ed',sea='#c5e0e8',wood='#dce4d0',high='#c4d2b7';
+ const mainland=[[-1000,-1000],[1900,-1000],[1900,1450],[1450,1450],[1450,1300],[1380,1230],[1380,1150],[1310,1080],[1310,1010],[1240,940],[1140,940],[1090,890],[1040,890],[990,840],[930,840],[890,800],[820,800],[780,760],[710,760],[670,720],[630,720],[580,670],[540,670],[490,620],[430,620],[390,660],[320,660],[280,700],[180,700],[140,660],[100,660],[60,620],[60,570],[120,510],[180,510],[220,470],[280,470],[320,430],[360,430],[400,390],[400,340],[350,290],[290,290],[250,250],[180,250],[130,200],[60,200],[20,160],[-60,160],[-110,110],[-170,110],[-210,70],[-270,70],[-310,30],[-370,30],[-410,-10],[-470,-10],[-510,-50],[-570,-50],[-620,-100],[-620,-150],[-680,-210],[-680,-300],[-760,-380],[-760,-490],[-850,-580],[-850,-700],[-1000,-850]];
+ const ischia=[[-760,300],[-610,300],[-550,360],[-550,440],[-610,500],[-760,500],[-820,440],[-820,360]];
+ const procida=[[-480,220],[-400,220],[-360,260],[-360,310],[-400,350],[-480,350],[-520,310],[-520,260]];
+ const capri=[[-50,800],[100,800],[150,850],[150,920],[100,970],[-50,970],[-100,920],[-100,850]];
+ const rows=[
+ ['Nápoles',0,70],['Salerno',1040,750],['Caserta',200,-530],['Giugliano in Campania',-280,-190],['Pozzuoli',-390,-70],['Torre del Greco',300,210],['Castellammare di Stabia',520,480],['Afragola',100,-220],['Casoria',40,-160],['Acerra',270,-230],['Portici',200,190],['Ercolano',250,240],['Pompei',500,330],['Scafati',590,290],['Nola',520,-170],['Aversa',-70,-390],['Marano di Napoli',-220,-80],['Mugnano di Napoli',-150,-160],['Arzano',-40,-210],['Casavatore',50,-110],['Melito di Napoli',-110,-260],['Villaricca',-300,-120],['Quarto',-390,-150],['Bacoli',-520,-55],['Monte di Procida',-565,-105],['Qualiano',-330,-270],['Pomigliano d’Arco',220,-110],['Sant’Anastasia',300,20],['Somma Vesuviana',380,-60],['Ottaviano',455,10],['San Giuseppe Vesuviano',510,100],['Terzigno',480,180],['Boscoreale',540,220],['Boscotrecase',440,260],['Torre Annunziata',400,300],['San Giorgio a Cremano',145,100],['San Sebastiano al Vesuvio',220,60],['Cercola',175,-25],['Volla',120,-90],['Ercolano Scavi',295,280],['Gragnano',570,480],['Sant’Antonio Abate',650,380],['Angri',700,320],['Nocera Inferiore',800,290],['Nocera Superiore',875,340],['Pagani',745,250],['Sarno',745,100],['Mercato San Severino',980,200],['Avellino',1300,20],['Benevento',1350,-500],['Maddaloni',350,-460],['Marcianise',200,-380],['Santa Maria Capua Vetere',70,-620],['Capua',-40,-710],['Volla nord',130,-150],['Frattamaggiore',0,-310],['Caivano',120,-350],['Cardito',50,-280],['Sorrento',160,570],['Piano di Sorrento',250,565],['Meta',320,545],['Vico Equense',400,530],['Massa Lubrense',110,620],['Positano',360,650],['Amalfi',650,690],['Ravello',720,620],['Vietri sul Mare',930,740],['Battipaglia',1340,850],['Eboli',1430,720],['Procida',-440,275],['Ischia',-660,390],['Forio',-760,390],['Casamicciola Terme',-660,335],['Capri',20,870],['Anacapri',-50,870],['Aeropuerto de Nápoles',100,-40,'airport'],['Puerto de Nápoles',50,140,'port'],['Puerto de Salerno',1010,800,'port']
+ ];
+ // Replace duplicate/fictitious district with a real municipality.
+ rows.find(r=>r[0]==='Volla nord')[0]='Casalnuovo di Napoli';
+ const region=newRegionalMap('Nápoles','Campania · Vesubio · Golfo de Nápoles · Costa Amalfitana',rows);
+ region.bounds={x:-1050,y:-950,w:2900,h:2350};
+ const inside=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
+ const edgeDistance=(p,poly)=>{let min=Infinity;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[j],b=poly[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));min=Math.min(min,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy))}return min};
+ const islands=[mainland,ischia,procida,capri],shapes=islands.map(p=>pts(p,true)),placed=[];
+ for(const [i,c] of region.cities.entries()){
+  const origin=[c.x,c.y],current=shapes.filter(p=>inside(origin,p)),target=current.length?current:shapes,margin=i===0||c.hub?28:17;
+  const valid=p=>target.some(poly=>inside(p,poly)&&edgeDistance(p,poly)>=margin)&&placed.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>=35);
+  let result=valid(origin)?origin:null;
+  for(let r=5;!result&&r<=350;r+=5)for(let t=0;t<32;t++){let a=t*Math.PI/16,p=[Math.round(origin[0]+r*Math.cos(a)),Math.round(origin[1]+r*Math.sin(a))];if(valid(p)){result=p;break}}
+  if(result){[c.x,c.y]=result;placed.push(result)}else console.warn('Estación sin ajuste costero:',region.name,c.name);
+ }
+ region.coastalLayoutValidated=true;scenarios.naples=region;
+ function naplesGeo(){
+  const box=[[-1100,-1050],[1950,-1050],[1950,1500],[-1100,1500]];
+  let out=area(box,sea)+islands.map(p=>area(p,land,'stroke="#9aa8a0" stroke-width="3"')).join('');
+  out+=`<defs><clipPath id="naples-clip-79">${islands.map(p=>`<path d="${path(p,true)}"/>`).join('')}</clipPath></defs><g clip-path="url(#naples-clip-79)">`;
+  out+=area([[180,-920],[700,-920],[800,-820],[800,-700],[680,-580],[550,-580],[480,-510],[300,-510],[180,-630]],wood);
+  out+=area([[1050,-850],[1650,-850],[1780,-720],[1780,-510],[1640,-370],[1500,-370],[1380,-250],[1150,-250],[1030,-370]],wood);
+  out+=area([[250,0],[420,0],[520,100],[520,200],[430,290],[300,290],[220,210],[220,60]],wood);
+  out+=area([[320,70],[410,70],[460,120],[460,170],[410,220],[320,220],[270,170],[270,120]],high);
+  out+=area([[100,520],[350,520],[450,620],[600,620],[730,750],[700,810],[550,810],[450,710],[250,710],[150,610]],wood);
+  out+=area([[-755,345],[-665,345],[-615,395],[-615,435],[-655,475],[-745,475],[-785,435],[-785,375]],wood);
+  out+=line([[-550,-750],[-380,-580],[-230,-580],[-140,-490],[30,-490],[110,-410],[250,-410]],sea,8);
+  out+=line([[1300,-300],[1170,-170],[1170,-80],[1080,10],[1080,140],[1000,220],[1000,400],[920,480],[920,700]],sea,8);
+  out+=area([[345,125],[390,125],[410,145],[390,165],[345,165],[325,145]],land);
+  out+='</g>';
+  return out+label(370,50,'VESUBIO','#71816a',20)+label(-100,380,'GOLFO DE NÁPOLES','#648d9b',26)+label(60,1060,'ISLA DE CAPRI','#648d9b',18)+label(-680,560,'ISLA DE ISCHIA','#648d9b',18)+label(-440,395,'PROCIDA','#648d9b',17)+label(770,910,'GOLFO DE SALERNO','#648d9b',23)+label(490,770,'COSTA AMALFITANA','#71816a',19)+label(1450,-340,'APENINOS','#71816a',20);
+ }
+ geography=function(){return activeMap==='naples'?naplesGeo():prev()};
+})();
+// Delhi–NCR: original schematic geography, with 0°, 45°, 90° waterways and landforms.
+(function(){
+ const prev=geography;
+ const oct=(a,b)=>{let [x,y]=a,dx=b[0]-x,dy=b[1]-y,m=Math.min(Math.abs(dx),Math.abs(dy));return m&&Math.abs(dx)!==Math.abs(dy)?[[x+Math.sign(dx)*m,y+Math.sign(dy)*m],b]:[b]};
+ const pts=(p,closed=false)=>{p=p.map(([x,y])=>[Math.round(x),Math.round(y)]);let out=[p[0]];for(let i=1;i<p.length;i++)out.push(...oct(p[i-1],p[i]));if(closed)out.push(...oct(p.at(-1),p[0]));return out};
+ const path=(p,closed=false)=>pts(p,closed).map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(closed?' Z':'');
+ const area=(p,c,extra='')=>`<path d="${path(p,true)}" fill="${c}" ${extra}/>`;
+ const line=(p,c,w,extra='')=>`<path d="${path(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+ const label=(x,y,n,c='#71816a',size=22)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle" pointer-events="none">${n}</text>`;
+ const sea='#c5e0e8',wood='#dce4d0',high='#c4d2b7';
+ const yamuna=[[80,-1540],[80,-1380],[160,-1300],[160,-1060],[240,-980],[240,-660],[320,-580],[320,-340],[240,-260],[240,60],[320,140],[320,460],[400,540],[400,860],[480,940],[480,1420]];
+ const hindon=[[960,-1480],[960,-1320],[880,-1240],[880,-1000],[800,-920],[800,-680],[720,-600],[720,-360],[640,-280],[640,40],[560,120],[560,280],[480,360],[480,460],[400,540]];
+ const rows=[
+  ['Nueva Delhi',0,80],['Delhi antigua',0,-80],['Ghaziabad',640,-80],['Noida',440,160],['Gurugram',-480,480],['Faridabad',160,560],['Sonipat',-80,-720],['Meerut',1120,-640],['Greater Noida',720,480],['Bahadurgarh',-880,-160],['Rohtak',-1280,-640],['Panipat',-160,-1240],['Hapur',1280,-80],['Palwal',240,1120],['Ballabhgarh',160,800],['Modinagar',880,-400],['Muradnagar',800,-240],['Bahadurgarh norte',-960,-240],['Dwarka',-560,240],['Najafgarh',-800,320],
+  ['Connaught Place',-80,80],['Karol Bagh',-160,0],['Paharganj',-80,0],['Kashmere Gate',80,-160],['Civil Lines',80,-240],['Sadar Bazar',0,-160],['Patel Nagar',-240,0],['Rajendra Place',-160,80],['Chanakyapuri',-80,160],['Lodhi Road',80,240],['Sarojini Nagar',-80,240],['Lajpat Nagar',80,320],['Saket',0,400],['Mehrauli',-160,400],['Vasant Kunj',-320,400],['Mahipalpur',-400,320],['Vasant Vihar',-240,320],['Munirka',-160,240],['Hauz Khas',-80,320],['Okhla',160,400],['Nehru Place',80,400],['Kalkaji',160,320],['Badarpur',80,480],['Tughlakabad',0,480],['Jasola',240,400],
+  ['Shahdara',320,-160],['Dilshad Garden',400,-240],['Anand Vihar',400,-80],['Preet Vihar',320,0],['Mayur Vihar',400,80],['Patparganj',320,80],['Vivek Vihar',400,-160],['Loni',400,-400],['Indirapuram',560,0],['Vaishali',480,-80],['Kaushambi',480,-160],['Vasundhara',560,-160],['Sahibabad',560,-240],['Vijay Nagar',640,0],['Dadri',800,400],['Surajpur',640,400],['Jewar',960,1120],['Bulandshahr',1280,480],['Sikandrabad',1040,480],['Baghpat',400,-800],['Baraut',560,-1040],['Kundli',0,-640],['Narela',0,-560],['Alipur',80,-480],['Burari',80,-400],['Rohini',-400,-320],['Pitampura',-320,-240],['Shalimar Bagh',-240,-240],['Azadpur',-160,-240],['Model Town',-80,-240],['Mukherjee Nagar',0,-240],['Bawana',-480,-560],['Rithala',-480,-320],['Sultanpuri',-560,-240],['Nangloi',-640,-160],['Mundka',-720,-160],['Paschim Vihar',-480,-80],['Punjabi Bagh',-400,0],['Rajouri Garden',-400,80],['Janakpuri',-480,80],['Uttam Nagar',-640,160],['Tilak Nagar',-560,80],['Kirti Nagar',-320,80],['Palam',-560,320],['Bijwasan',-640,400],['Kapashеra',-560,400],['Manesar',-800,640],['Sohna',-480,880],['Rewari',-1200,880],['Pataudi',-1040,640],['Jhajjar',-1280,160],['Knowledge Park',880,320],['Greater Noida West',720,240],['Noida Sector 62',560,80],['Noida Sector 18',480,160],['Noida Sector 52',560,160],['Noida Sector 137',560,320],['Ballabhgarh sur',160,880],['NIT Faridabad',80,560],['Surajkund',0,560],['Faridabad Sector 15',240,640],['Faridabad Sector 28',160,640],['Faridabad Sector 37',80,640],['Gurugram Cyber City',-400,400],['Gurugram centro',-400,560],['Golf Course Road',-320,480],['Sushant Lok',-320,560],['Badshahpur',-480,640],['Panchgaon',-720,720],
+  ['Aeropuerto Indira Gandhi',-480,240,'airport'],['Terminal Anand Vihar',480,-240,'port']
+ ];
+ // Keep only actual named municipalities, neighbourhoods and rail/airport destinations.
+ rows.find(r=>r[0]==='Bahadurgarh norte')[0]='Asaudha';
+ rows.find(r=>r[0]==='Ballabhgarh sur')[0]='Asaoti';
+ rows.find(r=>r[0]==='Kapashеra')[0]='Kapashera';
+ // A railway terminal is not a seaport; keep its actual district as an ordinary city.
+ const terminal=rows.find(r=>r[0]==='Terminal Anand Vihar');terminal[0]='Terminal de Anand Vihar';terminal.splice(3,1);
+ const region=newRegionalMap('Delhi','Nueva Delhi · Yamuna · Gurugram · Noida · Faridabad',rows);
+ region.bounds={x:-1500,y:-1660,w:3000,h:3150};
+ const canalA=[[-1360,-880],[-1120,-880],[-1040,-800],[-800,-800],[-720,-720],[-480,-720],[-400,-640],[-160,-640],[-80,-560],[80,-560],[240,-400]];
+ const canalB=[[-1360,1120],[-1200,1120],[-1120,1040],[-960,1040],[-880,960],[-720,960],[-640,880],[-480,880]];
+ const rivers=[yamuna,hindon,canalA,canalB].map(r=>pts(r)),placed=[];
+ const segmentDistance=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+ const distanceToLine=(p,line)=>Math.min(...line.slice(1).map((b,i)=>segmentDistance(p,line[i],b)));
+ for(const c of region.cities){
+  const origin=[c.x,c.y],valid=p=>rivers.every(r=>distanceToLine(p,r)>=35)&&placed.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>=45)&&p[0]>-1450&&p[0]<1450&&p[1]>-1600&&p[1]<1430;
+  let result=valid(origin)?origin:null;
+  for(let r=5;!result&&r<=300;r+=5)for(let t=0;t<32;t++){let a=t*Math.PI/16,p=[Math.round(origin[0]+r*Math.cos(a)),Math.round(origin[1]+r*Math.sin(a))];if(valid(p)){result=p;break}}
+  if(result){[c.x,c.y]=result;placed.push(result)}else console.warn('Estación sin ajuste:',region.name,c.name);
+ }
+ region.coastalLayoutValidated=true;scenarios.delhi=region;
+ function delhiGeo(){
+  let out='';
+  // The ridge is the northern extension of the Aravalli range. The Yamuna plain lies to its east.
+  out+=area([[-930,1050],[-690,1050],[-610,970],[-610,730],[-520,640],[-520,470],[-430,380],[-430,230],[-330,130],[-330,-60],[-240,-150],[-240,-300],[-140,-400],[-20,-400],[40,-340],[40,-180],[-40,-100],[-40,70],[-140,170],[-140,330],[-240,430],[-240,580],[-330,670],[-330,850],[-430,950],[-430,1110],[-530,1210],[-850,1210],[-930,1130]],wood);
+  out+=area([[-770,950],[-630,950],[-570,890],[-570,730],[-480,640],[-480,490],[-390,400],[-390,270],[-300,180],[-300,60],[-220,-20],[-150,-20],[-120,10],[-120,130],[-210,220],[-210,380],[-310,480],[-310,630],[-400,720],[-400,880],[-480,960],[-480,1060],[-600,1180],[-760,1180]],high);
+  out+=area([[-1450,-1500],[-1050,-1500],[-970,-1420],[-970,-1250],[-1100,-1120],[-1380,-1120],[-1450,-1190]],wood);
+  out+=area([[1080,-1400],[1400,-1400],[1460,-1340],[1460,-1050],[1350,-940],[1160,-940],[1080,-1020]],wood);
+  out+=line(yamuna,sea,18)+line(hindon,sea,11);
+  // Tributaries and canals avoid the station markers while preserving the map's octilinear style.
+  out+=line(canalA,sea,8);
+  out+=line(canalB,sea,7);
+  out+=area([[-650,-1050],[-550,-1050],[-500,-1000],[-500,-940],[-550,-890],[-650,-890],[-700,-940],[-700,-1000]],sea);
+  out+=area([[-1060,1120],[-970,1120],[-920,1170],[-970,1220],[-1060,1220],[-1110,1170]],sea);
+  return out+label(-300,0,'DELHI RIDGE','#71816a',20)+label(-560,980,'COLINAS ARAVALLI','#71816a',21)+label(215,-1220,'RÍO YAMUNA','#648d9b',21)+label(760,-760,'RÍO HINDON','#648d9b',18)+label(-1060,-1220,'HARYANA','#71816a',20)+label(1210,-1100,'UTTAR PRADESH','#71816a',20)+label(-600,-870,'LAGUNA DE BHINDUWAS','#648d9b',16)+label(-1030,1270,'LAGO SULTANPUR','#648d9b',16);
+ }
+ geography=function(){return activeMap==='delhi'?delhiGeo():prev()};
+})();
+// Nueva York: esquema octilineal de la costa y la red metropolitana.
+(function(){
+ const prev=geography;
+ const oct=(a,b)=>{let [x,y]=a,dx=b[0]-x,dy=b[1]-y,m=Math.min(Math.abs(dx),Math.abs(dy));return m&&Math.abs(dx)!==Math.abs(dy)?[[x+Math.sign(dx)*m,y+Math.sign(dy)*m],b]:[b]};
+ const path=(p,closed=false)=>{let q=[p[0]];for(let i=1;i<p.length;i++)q.push(...oct(p[i-1],p[i]));if(closed)q.push(...oct(p.at(-1),p[0]));return q.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(closed?' Z':'')};
+ const area=(p,c,extra='')=>`<path d="${path(p,true)}" fill="${c}" ${extra}/>`;
+ const line=(p,c,w)=>`<path d="${path(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const text=(x,y,n)=>`<text x="${x}" y="${y}" fill="#648d9b" font-size="25" text-anchor="middle" pointer-events="none">${n}</text>`;
+ const rows=[
+ ['Manhattan',0,80],['Brooklyn',400,420],['Queens',740,40],['Bronx',300,-540],['Staten Island',-320,940],['Jersey City',-300,200],['Newark',-740,80],['Yonkers',-20,-900],['Hoboken',-220,40],['Harlem',80,-280],['Midtown',0,-40],['Lower Manhattan',-70,260],['Washington Heights',40,-470],['Inwood',30,-620],['Upper West Side',-25,-180],['Upper East Side',110,-190],['Chelsea',-65,45],['Greenwich Village',-80,140],['Tribeca',-90,210],['Financial District',-70,300],
+ ['Long Island City',240,-20],['Astoria',300,-150],['Flushing',700,-220],['Jamaica',760,210],['Forest Hills',550,80],['Jackson Heights',470,-90],['Woodside',370,-60],['Bayside',930,-220],['Whitestone',800,-380],['College Point',650,-400],['Elmhurst',470,0],['Corona',570,-60],['Ridgewood',400,130],['Maspeth',420,70],['Howard Beach',780,360],['Rockaway Beach',900,580],['Far Rockaway',1100,550],
+ ['Downtown Brooklyn',230,290],['Williamsburg',260,150],['Greenpoint',240,70],['Bushwick',410,190],['Bedford–Stuyvesant',350,260],['Crown Heights',440,330],['Park Slope',250,400],['Sunset Park',180,490],['Bay Ridge',120,610],['Coney Island',380,670],['Brighton Beach',460,650],['Flatbush',430,450],['Canarsie',600,450],['Bensonhurst',280,550],['Sheepshead Bay',480,550],
+ ['Fordham',300,-670],['Riverdale',170,-800],['Kingsbridge',160,-690],['Morrisania',280,-440],['Hunts Point',400,-370],['Pelham Bay',550,-580],['Co-op City',580,-730],['Mott Haven',200,-350],['Mount Vernon',240,-1000],['New Rochelle',620,-1050],['White Plains',350,-1320],
+ ['St. George',-270,760],['Stapleton',-190,810],['New Dorp',-350,970],['Tottenville',-570,1100],['Bayonne',-360,510],['Elizabeth',-700,410],['Harrison',-550,40],['Kearny',-480,-80],['Secaucus',-380,-200],['Union City',-280,-130],['Fort Lee',-140,-540],['Hackensack',-400,-680],['Paterson',-760,-850],['Passaic',-670,-620],['Clifton',-740,-700],['New Brunswick',-1200,650],['Edison',-1030,550],['Woodbridge',-850,660],['Perth Amboy',-700,820],['Hempstead',1200,60],['Garden City',1150,-70],['Long Beach',1220,470],['Westbury',1370,-100],['Mineola',1280,-140],
+ ['Aeropuerto JFK',930,340,'airport'],['Aeropuerto LaGuardia',430,-200,'airport'],['Aeropuerto Newark',-710,240,'airport'],['Puerto de Nueva York',-150,620,'port']
+ ];
+ const region=newRegionalMap('Nueva York','Manhattan · Brooklyn · Queens · Bronx · Nueva Jersey',rows);region.bounds={x:-1500,y:-1450,w:3200,h:2900};scenarios.newyork=region;
+ function nyGeo(){const water='#c5e0e8',land='#f5f4ed',park='#dce4d0';let out=area([[-1550,-1500],[1750,-1500],[1750,1500],[-1550,1500]],water);
+ const shapes=[
+ [[-1550,-1500],[40,-1500],[40,-1000],[-40,-920],[-40,-650],[-130,-560],[-130,-390],[-210,-310],[-210,-100],[-270,-40],[-270,100],[-330,160],[-330,310],[-400,380],[-400,530],[-520,650],[-650,650],[-760,760],[-1050,760],[-1200,910],[-1550,910]],
+ [[-100,300],[-100,160],[-50,110],[-50,-170],[0,-220],[0,-430],[60,-490],[60,-670],[140,-750],[160,-620],[120,-580],[120,-380],[160,-340],[160,-180],[110,-130],[110,40],[70,80],[70,220],[0,290]],
+ [[130,-1500],[1750,-1500],[1750,-550],[1120,-550],[1050,-480],[780,-480],[700,-400],[600,-400],[520,-320],[420,-320],[340,-240],[260,-240],[180,-320],[180,-480],[120,-540],[120,-900],[130,-910]],
+ [[220,-190],[340,-310],[550,-310],[620,-380],[1000,-380],[1100,-480],[1750,-480],[1750,420],[1490,420],[1430,480],[1160,480],[1100,540],[900,540],[840,480],[720,480],[650,550],[590,550],[520,620],[320,620],[260,560],[120,560],[80,520],[80,390],[160,310],[160,170],[230,100],[230,-20],[180,-70]],
+ [[-480,700],[-250,700],[-160,790],[-160,900],[-260,1000],[-260,1060],[-390,1190],[-560,1190],[-650,1100],[-650,990],[-570,910],[-570,790]],
+ [[660,570],[750,570],[800,620],[1110,620],[1160,570],[1370,570],[1410,610],[1370,650],[750,650]]
+ ];out+=shapes.map(p=>area(p,land,'stroke="#9aa8a0" stroke-width="4"')).join('');
+ out+=area([[5,-260],[60,-315],[85,-290],[85,-130],[20,-65],[-5,-90]],park)+area([[350,360],[420,360],[460,400],[430,430],[350,430],[320,400]],park)+area([[600,-700],[900,-700],[960,-640],[900,-580],[680,-580]],park)+area([[-1000,-1000],[-700,-1000],[-620,-920],[-620,-820],[-720,-720],[-930,-720],[-1000,-790]],park);
+ out+=line([[-430,-1500],[-430,-1200],[-350,-1120],[-350,-900],[-300,-850],[-300,-700],[-250,-650],[-250,-400],[-220,-370]],water,18);
+ return out+text(-340,-410,'RÍO HUDSON')+text(235,-410,'EAST RIVER')+text(0,590,'BAHÍA DE NUEVA YORK')+text(1050,-500,'LONG ISLAND SOUND')+text(800,760,'OCÉANO ATLÁNTICO');}
+ geography=function(){return activeMap==='newyork'?nyGeo():prev()};
+})();
+// Viena–Bratislava: esquema regional octilineal del corredor del Danubio.
+(function(){
+ const prev=geography;
+ const oct=(a,b)=>{let [x,y]=a,dx=b[0]-x,dy=b[1]-y,m=Math.min(Math.abs(dx),Math.abs(dy));return m&&Math.abs(dx)!==Math.abs(dy)?[[x+Math.sign(dx)*m,y+Math.sign(dy)*m],b]:[b]};
+ const path=(p,closed=false)=>{let q=[p[0]];for(let i=1;i<p.length;i++)q.push(...oct(p[i-1],p[i]));if(closed)q.push(...oct(p.at(-1),p[0]));return q.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')+(closed?' Z':'')};
+ const area=(p,c)=>`<path d="${path(p,true)}" fill="${c}"/>`;
+ const line=(p,c,w,extra='')=>`<path d="${path(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+ const label=(x,y,n,c='#71816a',size=22)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle" pointer-events="none">${n}</text>`;
+ const rows=[
+ ['Viena',-600,-40],['Bratislava',620,80],['Wiener Neustadt',-650,760],['Baden',-750,420],['Mödling',-650,300],['Schwechat',-370,160],['Klosterneuburg',-690,-300],['Korneuburg',-580,-480],['Stockerau',-850,-600],['Gänserndorf',-100,-430],['Hainburg an der Donau',360,60],['Bruck an der Leitha',50,430],['Malacky',400,-640],['Pezinok',850,-320],['Senec',1050,50],['Dunajská Streda',1200,650],['Trnava',1350,-430],['Eisenstadt',-200,740],['Neusiedl am See',250,560],['Sopron',260,1050],
+ ['Floridsdorf',-470,-200],['Donaustadt',-320,-140],['Leopoldstadt',-500,0],['Hietzing',-760,40],['Favoriten',-570,110],['Simmering',-440,110],['Ottakring',-720,-100],['Meidling',-700,160],['Liesing',-720,250],['Purkersdorf',-970,-20],['Tulln an der Donau',-1080,-420],['Pressbaum',-1140,100],['Perchtoldsdorf',-800,280],['Vösendorf',-600,230],['Guntramsdorf',-660,370],['Traiskirchen',-610,430],['Bad Vöslau',-740,500],['Mannswörth',-300,200],['Fischamend',-200,200],['Orth an der Donau',-80,-50],['Groß-Enzersdorf',-220,-200],['Deutsch-Wagram',-290,-320],['Strasshof',-170,-370],['Marchegg',180,-250],['Engelhartstetten',150,-120],['Petronell-Carnuntum',210,120],['Bad Deutsch-Altenburg',290,130],['Wolfsthal',440,110],['Kittsee',490,270],['Prellenkirchen',310,300],['Parndorf',180,410],['Nickelsdorf',450,470],['Gänserndorf Süd',-100,-340],['Mistelbach',-150,-800],['Wolkersdorf',-380,-580],['Deutsch-Wagram Nord',-330,-410],
+ ['Bratislava Staré Mesto',580,10],['Petržalka',590,200],['Ružinov',730,80],['Nové Mesto',690,-40],['Karlova Ves',500,-40],['Devín',410,-50],['Devinska Nová Ves',430,-200],['Dúbravka',550,-180],['Rača',700,-220],['Vajnory',820,-100],['Podunajské Biskupice',800,200],['Vrakuňa',850,130],['Rusovce',640,330],['Jarovce',540,320],['Šamorín',920,400],['Dunajská Lužná',850,300],['Stupava',440,-400],['Modra',970,-420],['Svätý Jur',760,-250],['Pezinok sever',850,-430],['Bernolákovo',1020,-80],['Ivanka pri Dunaji',920,-20],['Galanta',1450,300],['Sereď',1510,-180],['Hainburg sur',360,180],
+ ['Aeropuerto de Viena',-300,270,'airport'],['Aeropuerto de Bratislava',800,-20,'airport'],['Puerto de Viena',-400,40,'port'],['Puerto de Bratislava',740,160,'port']
+ ];
+ rows.find(r=>r[0]==='Gänserndorf Süd')[0]='Obersiebenbrunn';rows.find(r=>r[0]==='Deutsch-Wagram Nord')[0]='Aderklaa';rows.find(r=>r[0]==='Pezinok sever')[0]='Limbach';rows.find(r=>r[0]==='Hainburg sur')[0]='Berg';
+ const region=newRegionalMap('Viena–Bratislava','Danubio · Marchfeld · Pequeños Cárpatos · Lago de Neusiedl',rows);region.bounds={x:-1400,y:-1080,w:3200,h:2450};scenarios.viennabratislava=region;
+ function regionalGeo(){const water='#c5e0e8',wood='#dce4d0',high='#c4d2b7';let out='';
+ out+=area([[-1400,-980],[-900,-980],[-740,-820],[-740,-650],[-860,-530],[-1040,-530],[-1140,-430],[-1400,-430]],wood);
+ out+=area([[-1400,-350],[-1050,-350],[-970,-270],[-970,-120],[-880,-30],[-880,150],[-780,250],[-780,420],[-880,520],[-1150,520],[-1250,420],[-1400,420]],wood);
+ out+=area([[500,-1030],[900,-1030],[1000,-930],[1000,-760],[1100,-660],[1100,-500],[1020,-420],[900,-420],[820,-500],[820,-620],[720,-720],[720,-840],[600,-960]],wood);
+ out+=area([[650,-1010],[840,-1010],[920,-930],[920,-800],[1010,-710],[1010,-590],[950,-530],[880,-600],[880,-690],[790,-780],[790,-880]],high);
+ out+=area([[-350,930],[-120,930],[-40,1010],[-40,1100],[-120,1180],[-350,1180],[-430,1100],[-430,1010]],wood);
+ // The Danube flows east from Vienna, then south-east past Bratislava.
+ out+=line([[-1450,-480],[-1210,-480],[-1130,-400],[-950,-400],[-850,-300],[-690,-300],[-610,-220],[-470,-220],[-370,-120],[-190,-120],[-90,-20],[100,-20],[180,60],[360,60],[450,-30],[550,-30],[650,70],[650,160],[750,260],[950,260],[1050,360],[1250,360],[1350,460],[1750,460]],water,25);
+ out+=line([[350,-1050],[350,-780],[300,-730],[300,-510],[250,-460],[250,-300],[200,-250],[200,-110],[290,-20]],water,12);
+ out+=line([[-1250,860],[-1060,860],[-990,790],[-990,630],[-910,550],[-910,400]],water,8);
+ out+=area([[100,590],[220,590],[280,650],[280,830],[220,890],[220,1030],[160,1090],[90,1020],[90,890],[40,840],[40,650]],water);
+ out+=line([[300,-1050],[300,-710],[250,-660],[250,-400],[200,-350],[200,-190],[300,-90],[350,-90],[450,10],[510,10],[510,270],[450,330],[450,530],[530,610],[530,900]],'#b9bdb3',4,'stroke-dasharray="14 14"');
+ return out+label(-880,240,'BOSQUE DE VIENA')+label(920,-850,'PEQUEÑOS CÁRPATOS')+label(-80,-170,'DANUBIO','#648d9b')+label(210,-600,'RÍO MORAVA','#648d9b',19)+label(140,1160,'LAGO DE NEUSIEDL','#648d9b',20)+label(-750,-900,'AUSTRIA','#879184',24)+label(1130,-760,'ESLOVAQUIA','#879184',24)+label(500,1190,'HUNGRÍA','#879184',22);
+ }
+ geography=function(){return activeMap==='viennabratislava'?regionalGeo():prev()};
+})();

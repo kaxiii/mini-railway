@@ -102,8 +102,9 @@ async function getClient() {
       // No esperar otras llamadas de Supabase dentro de este callback.
       setTimeout(() => {
         applyUser(session?.user || null);
-        if (session?.user && ['SIGNED_IN', 'USER_UPDATED'].includes(event) && getConsent() !== 'no' && !accountBusy)
-          syncPersonalRecords().catch(console.warn);
+        if (session?.user && ['SIGNED_IN', 'USER_UPDATED'].includes(event) && getConsent() !== 'no' && !accountBusy) {
+          syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);
+        }
       }, 0);
     });
     return supabase;
@@ -148,6 +149,7 @@ async function initializeCloud() {
         await recordEvent('app_open', { platform, app_version: APP_VERSION });
         try { await syncPersonalRecords(); } catch (error) { console.warn('Récords en la nube:', error.message); }
         await flushPending();
+        try { await syncPersonalWins(); } catch (error) { console.warn('Victorias en la nube:', error.message); }
       }
       if (!syncTimer) syncTimer = setInterval(flushPending, 60000);
       return true;
@@ -166,15 +168,40 @@ async function ensureUser() {
   return (await ensureSession(true))?.user?.id || null;
 }
 
-async function syncPersonalRecords() {
-  const uid = userId;
-  if (!supabase || !uid || getConsent() === 'no') return;
-  const { data, error } = await supabase.from('map_records').select('map_id,passengers').eq('user_id',uid).eq('mode','classic');
-  if (error) throw error;
-  if (uid !== userId) return;
-  for (const row of data || []) window.MiniRailwayBridge?.mergeRecord?.(row.map_id, Number(row.passengers));
+let syncRecordsPromise=null,syncWinsPromise=null;
+async function syncPersonalWins(){
+ const uid=userId;if(!supabase||!uid||getConsent()==='no')return;
+ if(syncWinsPromise)return syncWinsPromise;
+ syncWinsPromise=(async()=>{
+  const won=new Set();let from=0;
+  for(;;){
+   const {data,error}=await supabase.from('game_sessions').select('map_id').eq('user_id',uid).eq('mode','classic').eq('outcome','victory').range(from,from+999);
+   if(error)throw error;if(uid!==userId||getConsent()==='no')return;
+   for(const row of data||[])if(row.map_id)won.add(row.map_id);
+   if(!data||data.length<1000)break;from+=1000;
+  }
+  if(uid===userId&&won.size)window.MiniRailwayBridge?.mergeVictories?.([...won]);
+ })();
+ try{return await syncWinsPromise}finally{syncWinsPromise=null}
 }
-
+async function syncPersonalRecords(){
+ const uid=userId;if(!supabase||!uid||getConsent()==='no')return;
+ if(syncRecordsPromise)return syncRecordsPromise;
+ syncRecordsPromise=(async()=>{
+  const {data,error}=await supabase.from('map_records').select('map_id,passengers').eq('user_id',uid).eq('mode','classic');
+  if(error)throw error;if(uid!==userId||getConsent()==='no')return;
+  const local=window.MiniRailwayBridge?.getRecords?.()||{},remote={},newer={};
+  for(const row of data||[]){remote[row.map_id]=Number(row.passengers)||0;if(remote[row.map_id]>(local[row.map_id]||0))newer[row.map_id]=remote[row.map_id]}
+  // Apply new scores in one update so the map selector remains stable.
+  if(Object.keys(newer).length){const bridge=window.MiniRailwayBridge;if(bridge?.mergeCloudRecords)bridge.mergeCloudRecords(newer);else for(const [map,score] of Object.entries(newer))bridge?.mergeRecord?.(map,score)}
+  // Retry classic scores stored on this device while cloud was unavailable.
+  for(const [map,score] of Object.entries(local)){
+   if(uid!==userId||getConsent()==='no')return;
+   if(Number.isSafeInteger(score)&&score>0&&score>(remote[map]||0))await savePersonalRecord(map,score,'classic');
+  }
+ })();
+ try{return await syncRecordsPromise}finally{syncRecordsPromise=null}
+}
 async function savePersonalRecord(mapId, passengers, mode) {
   if (mode !== 'classic' || !mapId || !Number.isFinite(passengers)) return false;
   try {
@@ -283,7 +310,7 @@ async function flushPending() {
   try { await flushPromise; }
   finally { flushPromise = null; }
 }
-window.addEventListener('online', flushPending);
+window.addEventListener('online', () => { flushPending().then(()=>{syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn)}); });
 
 async function getApproximateLocation() {
   if (approximateLocation) return approximateLocation;
@@ -330,7 +357,7 @@ async function getApproximateLocation() {
 
 async function startGame(detail = {}) {
   if (getConsent() === 'no' || accountBusy) return;
-  if (activeSession) await saveActiveSession('abandoned', 'abandoned');
+  if (activeSession && activeSession.status!=='finished') await saveActiveSession('abandoned', 'abandoned');
   const s = snapshot();
   const locationPromise = getApproximateLocation();
   activeSession = {
@@ -344,6 +371,7 @@ async function startGame(detail = {}) {
   const sessionId = activeSession.id;
   sessionStartedAt = Date.now();
   await recordEvent('game_started', { map_id: activeSession.map_id, mode: activeSession.mode, rail_type: activeSession.rail_type, platform, app_version: APP_VERSION });
+  if(activeSession?.id!==sessionId||activeSession.status!=='playing')return;
   await saveActiveSession('playing');
   locationPromise.then(async loc => {
     if (!loc || activeSession?.id !== sessionId) return;
@@ -358,19 +386,17 @@ async function startGame(detail = {}) {
 
 async function endGame(detail = {}) {
   if (!activeSession || activeSession.status === 'finished' || getConsent() === 'no') return;
-  activeSession.status = 'finished';
-  activeSession.outcome = detail.outcome || 'unknown';
-  await saveActiveSession('finished', activeSession.outcome);
-  const s = snapshot();
-  const endSnapshot = snapshot();
-  await savePersonalRecord(endSnapshot.mapId, endSnapshot.passengersTransported || 0, endSnapshot.mode || 'classic');
-  await recordEvent('game_finished', {
-    map_id: endSnapshot.mapId, mode: endSnapshot.mode, outcome: activeSession.outcome,
-    passengers_transported: endSnapshot.passengersTransported || 0,
-    game_minutes: endSnapshot.gameMinutes || 0, platform, app_version: APP_VERSION
-  });
-  activeSession = null;
-  sessionStartedAt = 0;
+  // Capture before the first await: the player can already be opening another map.
+  const session=activeSession,endSnapshot=snapshot(),outcome=detail.outcome||'unknown',endingUser=userId;
+  session.status='finished';session.outcome=outcome;
+  await saveActiveSession('finished',outcome);
+  if(endingUser===userId){
+    const score=endSnapshot.passengersTransported||0,mode=endSnapshot.mode||'classic';
+    if(mode==='classic')window.MiniRailwayBridge?.mergeRecord?.(endSnapshot.mapId,score);
+    await savePersonalRecord(endSnapshot.mapId,score,mode);
+    await recordEvent('game_finished',{map_id:endSnapshot.mapId,mode,outcome,passengers_transported:score,game_minutes:endSnapshot.gameMinutes||0,platform,app_version:APP_VERSION});
+  }
+  if(activeSession===session){activeSession=null;sessionStartedAt=0}
 }
 
 async function prepareAccount(mode) {
@@ -517,5 +543,5 @@ setStatus(consent === 'no' ? 'Sincronización desactivada · juego local' : 'Con
 window.addEventListener('mr:game-start', event => { startGame(event.detail || {}); });
 window.addEventListener('mr:game-end', event => { endGame(event.detail || {}); });
 window.addEventListener('pagehide', () => { if (activeSession) saveActiveSession('playing'); });
-setInterval(() => { if (getConsent() !== 'no' && !initialized && !accountBusy && navigator.onLine) initializeCloud(); }, 60000);
+setInterval(() => { if (getConsent() !== 'no' && !accountBusy && navigator.onLine) { if(!initialized)initializeCloud(); else {syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn)} } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushPending(); });
