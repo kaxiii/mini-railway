@@ -1,3 +1,11 @@
+VERSIÓN 0.89 — PARTIDAS ABANDONADAS Y NUEVOS MAPAS
+
+Las partidas abandonadas se registran como abandonadas, con puntuación cero, y no actualizan récords ni clasificación. Los récords anteriores no se eliminan. Honolulu (toda Oʻahu) está en Cercanías / Sudeste asiático y Oceanía; Montréal y Cancún, en Cercanías / América. La geografía es esquemática.
+
+Estructura: páginas y service worker en la raíz; assets/js, assets/css y assets/icons para recursos compartidos; data para el respaldo; localmaps y maps para escenarios; docs/sql para SQL y docs para instrucciones. Publica el contenido completo conservando rutas. No se requiere SQL adicional respecto a 0.85.
+
+Fuentes: https://hidot.hawaii.gov/highways/files/2025/02/Appendix-B-The-Island-of-Oahu-20241224.pdf ; https://www.quebec.ca/gouvernement/portrait-quebec/geographie-territoire/regions-administratives/montreal ; https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Earth_from_Space_Cancun_Mexico
+
 VERSIÓN 0.88 — PUESTO EN RECUADRO, MOMBASA Y ODESA
 
 La posición mundial aparece en un recuadro cuadrado junto a la puntuación al terminar la partida, a una escala similar. Los mapas de Mombasa (África) y Odesa (Europa oriental) se añaden a Cercanías. Sus costas, estuarios y ubicaciones son esquemáticos. Sube las carpetas localmaps/ y maps/ completas; no hay SQL adicional respecto a 0.85.

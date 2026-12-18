@@ -62,7 +62,7 @@ async function load(){
       if(page.length<1000)break;
       from+=page.length
     }
-    const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',Math.max(0,...rows.map(r=>Number(r.passengers_transported)||0))],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
+    const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',Math.max(0,...rows.filter(r=>r.outcome!=='abandoned').map(r=>Number(r.passengers_transported)||0))],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
     $('stats').replaceChildren(...values.map(([k,v])=>metric(k,v)));
     try {
       const { data: ranks, error: rankError } = await db.rpc('get_my_map_ranks');

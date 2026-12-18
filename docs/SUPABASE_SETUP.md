@@ -1,3 +1,7 @@
+# Mini RailWay 0.89 — archivos organizados
+
+Los scripts SQL se encuentran en `docs/sql/` y la configuración del cliente en `assets/js/supabase-config.js`. Mantén todas las carpetas al publicar. No hay migración nueva; para clasificación son necesarios los scripts anteriores si aún no están instalados. Las partidas abandonadas futuras no actualizan récords y guardan cero como puntuación de sesión.
+
 # Mini RailWay 0.85 — nombres de clasificación
 
 Ejecuta `leaderboard_names_v085.sql` en SQL Editor. Si no se ha instalado previamente la función de puestos personales, ejecuta `personal_rank_v084.sql` corregido. El nuevo RPC publica el nombre para el juego o el nombre del perfil, y no devuelve correos ni UUID. La clasificación requiere esta migración; hasta instalarla no cargará. Los puestos personales y la cuenta utilizan la función anterior.

@@ -1042,7 +1042,7 @@ function buildSession(status = 'playing', outcome = null) {
     outcome,
     duration_seconds: Math.max(0, Math.round((Date.now() - sessionStartedAt) / 1000)),
     game_minutes: Number(s.gameMinutes || 0),
-    passengers_transported: Number(s.passengersTransported || 0),
+    passengers_transported: outcome === 'abandoned' || status === 'abandoned' ? 0 : Number(s.passengersTransported || 0),
     delayed_passengers: Number(s.delayedPassengers || 0),
     lines_built: Number(s.linesBuilt || 0),
     trains: Number(s.trains || 0),
@@ -1387,7 +1387,7 @@ async function startGame(detail = {
       if (getConsent() === 'no' || accountBusy) return;
 
 
-      if (activeSession && activeSession.status!=='finished') await saveActiveSession('abandoned', 'abandoned');
+      if (activeSession && activeSession.status!=='finished') { activeSession.status='finished'; activeSession.outcome='abandoned'; await saveActiveSession('finished', 'abandoned'); }
 
 
       const s = snapshot();
@@ -1490,13 +1490,13 @@ async function endGame(detail = {
       if(endingUser===userId){
 
 
-            const score=endSnapshot.passengersTransported||0,mode=endSnapshot.mode||'classic';
+            const score=outcome === 'abandoned' ? 0 : (endSnapshot.passengersTransported||0),mode=endSnapshot.mode||'classic';
 
 
-            if(mode==='classic')window.MiniRailwayBridge?.mergeRecord?.(endSnapshot.mapId,score);
+            if(mode==='classic' && (outcome==='victory' || outcome==='defeat'))window.MiniRailwayBridge?.mergeRecord?.(endSnapshot.mapId,score);
 
 
-            const saved = await savePersonalRecord(endSnapshot.mapId,score,mode);
+            const saved = (outcome==='victory' || outcome==='defeat') ? await savePersonalRecord(endSnapshot.mapId,score,mode) : false;
 
 
             if (saved && endingUser === userId) window.dispatchEvent(new CustomEvent('mr:records-synced'));

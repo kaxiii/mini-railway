@@ -6,6 +6,6 @@ export const SUPABASE_URL = 'https://hlidtdkoemhfhgtqfhvl.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Q3CDS7Ov9DBObIDjtM3-LA_oxCeRn4X';
 
 
-export const APP_VERSION = '0.88';
+export const APP_VERSION = '0.89';
 
 
