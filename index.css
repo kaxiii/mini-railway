@@ -4004,3 +4004,8 @@ html.night #home #choices .map-actions .play-map:disabled{
 .result-score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
 .result-position { color: #347c76; font-size: 28px; font-weight: 800; }
 .result-position:empty { display: none; }
+
+/* Alinear el puesto con la cifra, sin centrarlo respecto a la etiqueta. */
+#home .map-record { align-items: flex-start; }
+#home .map-record .map-position { margin-top: 0; line-height: 23px; }
+#home .map-record .map-score strong { line-height: 23px; }

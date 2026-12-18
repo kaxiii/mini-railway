@@ -227,7 +227,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.85 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.86 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -1226,7 +1226,7 @@ const mapGroups=[
  ['Europa occidental',['valencia','barcelona','madrid','zaragoza','bilbao','castellon','milano','naples','spain','italy','frankfurt','rhein','marseille','randstad','france','london','manchester','viennabratislava']],
  ['Europa oriental',['athens','bucharest','petersburg','georgia','batumi']],
  ['Asia',['tokyo','shanghai','kansai','seoul','busan','pearl','vladivostok','mumbai','delhi','uae','doha','bahrain']],
- ['Sudeste asiático y Oceanía',['jakarta','hanoi','adelaide']],
+ ['Sudeste asiático y Oceanía',['jakarta','hanoi','adelaide','auckland']],
  ['África',['lagos','cairo','oran','tunis']],
  ['América',['cascadia','sanfrancisco','newyork','rio','buenosaires']]
 ];function closeMapStats(){
@@ -1583,7 +1583,7 @@ function makeHome(){
  const nationalIds=['spain','france','georgia','bahrain','italy'];
  const eligible=Object.entries(scenarios).filter(([id])=>railType==='long'?nationalIds.includes(id):!nationalIds.includes(id));
  const used=new Set(groups.flatMap(g=>g[1]));groups.push(['Otros mapas',eligible.map(([id])=>id).filter(id=>!used.has(id))]);
- const nations={batumi:['🇬🇪','Georgia'],
+ const nations={auckland:['🇳🇿','Nueva Zelanda'],batumi:['🇬🇪','Georgia'],
     valencia:["🇪🇸","España"],barcelona:["🇪🇸","España"],madrid:["🇪🇸","España"],zaragoza:["🇪🇸","España"],bilbao:["🇪🇸","España"],castellon:["🇪🇸","España"],milano:["🇮🇹","Italia"],naples:["🇮🇹","Italia"],spain:["🇪🇸 🇵🇹 🇦🇩","España, Portugal y Andorra"],frankfurt:["🇩🇪","Alemania"],rhein:["🇩🇪","Alemania"],marseille:["🇫🇷","Francia"],france:["🇫🇷","Francia"],randstad:["🇳🇱","Países Bajos"],london:["🇬🇧","Reino Unido"],manchester:["🇬🇧","Reino Unido"],tokyo:["🇯🇵","Japón"],kansai:["🇯🇵","Japón"],shanghai:["🇨🇳","China"],pearl:["🇨🇳","China"],busan:["🇰🇷","Corea del Sur"],seoul:["🇰🇷","Corea del Sur"],hanoi:["🇻🇳","Vietnam"],bucharest:["🇷🇴","Rumanía"],petersburg:["🇷🇺","Rusia"],vladivostok:["🇷🇺","Rusia"],mumbai:["🇮🇳","India"],delhi:["🇮🇳","India"],georgia:["🇬🇪","Georgia"],bahrain:["🇧🇭","Baréin"],italy:["🇮🇹","Italia"],adelaide:["🇦🇺","Australia"],jakarta:["🇮🇩","Indonesia"],doha:["🇶🇦","Catar"],uae:["🇦🇪","Emiratos Árabes Unidos"],athens:["🇬🇷","Grecia"],viennabratislava:["🇦🇹 🇸🇰","Austria y Eslovaquia"],newyork:["🇺🇸","Estados Unidos"],sanfrancisco:["🇺🇸","Estados Unidos"],tunis:["🇹🇳","Túnez"],oran:["🇩🇿","Argelia"],cairo:["🇪🇬","Egipto"],cascadia:["🇺🇸 🇨🇦","Estados Unidos y Canadá"],lagos:["🇳🇬","Nigeria"],rio:["🇧🇷","Brasil"],buenosaires:["🇦🇷","Argentina"]
   }
   ;
@@ -1959,6 +1959,8 @@ function escapeText(v){
   [c]))
 }
 
+// El fantasma debe usar coordenadas del viewport, fuera de la cabecera transformada.
+document.body.appendChild($('wagonGhost'));
 var followTrain=null;const wagonToken=$('wagonToken');let wagonDrag=null;function attachWagon(t){
   if(!t||!lines.some(l=>l.trains.includes(t)))return note('Suelta el vagón sobre un tren.');if(!creative&&money<25000)return note('Presupuesto insuficiente.');rememberAction();if(!creative)spend(25000,'Compra de vagón');t.wagons=(t.wagons||0)+1;note('Vagón incorporado: +120 plazas.');render();paintTrains();if(followTrain)updateTrainPanel()
 }
@@ -2155,7 +2157,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.85'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.86'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{

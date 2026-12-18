@@ -1,3 +1,9 @@
+VERSIÓN 0.86 — MAPAS SEPARADOS Y AUCKLAND
+
+Cada escenario de Cercanías está en localmaps/ y cada escenario de país en maps/. El registro y la geografía de cada mapa viven en su propio archivo. Al publicar, sube los directorios completos sin cambiar sus nombres; el service worker guarda los mapas para uso sin conexión. Se añade Auckland a Cercanías, dentro de Sudeste asiático y Oceanía. Es una interpretación geográfica esquemática. El fantasma del vagón sigue el puntero y el puesto está alineado con la puntuación. No se requiere SQL adicional respecto a la versión 0.85.
+
+Referencias de Auckland: https://teara.govt.nz/en/auckland-region ; https://teara.govt.nz/en/auckland-region/page-1 ; https://www.health.govt.nz/system/files/2022-12/supplementary_maps_-_indicative_allocation_of_stores_across_new_zealand.pdf
+
 VERSIÓN 0.85 — BATUMI, POSICIONES Y NOMBRES PÚBLICOS
 
 El mapa de Batumi y Ayaria se incluye en Cercanías / Europa oriental. Sus accidentes geográficos y posiciones son esquemáticos. Las tarjetas muestran el puesto junto al récord; Mi cuenta muestra cuántos mapas tienen primer puesto o top 3 (incluye empates). Para la clasificación con nombres ejecuta leaderboard_names_v085.sql en Supabase SQL Editor; si aún no instalaste los puestos personales, ejecuta también personal_rank_v084.sql. La clasificación hace público el nombre para el juego o, si falta, el nombre del perfil; sin nombre usa un alias. Publica todos los archivos y actualiza la PWA.
