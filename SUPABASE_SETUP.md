@@ -1,3 +1,7 @@
+# Mini RailWay 0.84 — posición personal
+
+Ejecuta `personal_rank_v084.sql` después de crear `public.map_records`, y publica todos los archivos. La función solo devuelve filas correspondientes a `auth.uid()`; los empates comparten posición. No modifica las tablas existentes. Si no está instalada o no hay conexión, el juego indica que la posición no está disponible.
+
 # Mini RailWay 0.64 — Supabase
 
 ## Orden de instalación SQL

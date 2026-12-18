@@ -1,31 +1,62 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#182a32"><title>Clasificación mundial · Mini RailWay</title><link rel="manifest" href="manifest.webmanifest"><style>
-:root{color-scheme:light;--bg:#f3f4ed;--panel:#fffefa;--ink:#263c46;--muted:#667b80;--line:#d7dfda;--accent:#438d91}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}.wrap{max-width:920px;margin:auto;padding:24px 16px 60px}.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top a{color:inherit;text-decoration:none}.logo{width:44px;height:44px;border-radius:12px;background:#1b3440;color:white;display:grid;place-items:center;font-size:23px}.panel{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 28px #263c4610}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 14px}p{color:var(--muted)}select,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:white;color:var(--ink)}button{cursor:pointer;background:var(--ink);color:white}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.filters select{flex:1;min-width:190px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted);text-transform:uppercase}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.rank{font-weight:800;color:var(--accent)}.you{font-size:12px;color:var(--muted)}#status{font-size:13px;color:var(--muted);min-height:20px}.empty{text-align:center;padding:35px;color:var(--muted)}@media(max-width:560px){.panel{padding:14px}th,td{padding:10px 5px;font-size:13px}.hideMobile{display:none}}
-</style></head><body><main class="wrap"><div class="top"><a class="logo" href="./index.html" aria-label="Volver al juego">🚆</a><div><h1>Clasificación mundial</h1><div style="color:var(--muted);font-size:13px">Mini RailWay · Modo clásico</div></div><div style="margin-left:auto"><a href="./index.html">← Volver al juego</a></div></div><section class="panel"><h2>Mejores pasajeros transportados</h2><p>Récords de jugadores de todo el mundo. Solo se muestran puntuaciones del modo Clásico; los nombres son alias anónimos.</p><div class="filters"><select id="map"><option value="">Todos los mapas</option></select><select id="limit"><option value="20">20 jugadores</option><option value="50" selected>50 jugadores</option><option value="100">100 jugadores</option></select><button id="refresh">Actualizar</button></div><div id="status" role="status">Conectando con la clasificación…</div><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Jugador</th><th>Mapa</th><th class="num">Pasajeros</th><th class="hideMobile">Actualizado</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Cargando…</td></tr></tbody></table></div></section><p style="font-size:12px">Las puntuaciones se sincronizan al terminar una partida con estadísticas activadas. La clasificación es comunitaria y las puntuaciones enviadas por clientes no constituyen una prueba antifraude.</p></main><script type="module">
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.js';
-const maps=[['valencia','València'],['barcelona','Barcelona'],['madrid','Madrid'],['zaragoza','Zaragoza'],['bilbao','Bilbao'],['castellon','Castelló'],['milano','Milano'],['naples','Nápoles'],['athens','Atenas'],['frankfurt','Frankfurt'],['rhein','Rin-Ruhr'],['marseille','Marsella'],['randstad','Randstad'],['bucharest','Bucarest'],['petersburg','San Petersburgo'],['vladivostok','Vladivostok'],['mumbai','Mumbai'],['delhi','Delhi'],['newyork','Nueva York'],['viennabratislava','Viena–Bratislava'],['georgia','Georgia'],['bahrain','Baréin'],['italy','Italia'],['london','Londres'],['manchester','North West England'],['tokyo','Kantō'],['shanghai','Shanghái'],['kansai','Kansai'],['seoul','Seúl'],['busan','Busan'],['pearl','Delta del río Perla'],['uae','Abu Dabi–Dubái'],['hanoi','Hanói'],['jakarta','Yakarta'],['doha','Doha'],['adelaide','Adelaida'],['lagos','Lagos'],['cairo','El Cairo'],['sanfrancisco','San Francisco'],['rio','Río de Janeiro'],['buenosaires','Buenos Aires'],['oran','Orán'],['tunis','Túnez'],['cascadia','Seattle–Vancouver'],['spain','Península Ibérica'],['france','Francia']];
-const $=id=>document.getElementById(id);for(const [id,name] of maps){const o=document.createElement('option');o.value=id;o.textContent=name;$('map').append(o)}
-let currentRequest=0;
-async function load(){
- const request=++currentRequest,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
- $('status').textContent='Consultando Supabase…';$('rows').innerHTML='<tr><td colspan="5" class="empty">Cargando…</td></tr>';
- try{
-  const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/get_world_leaderboard',{
-   method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({p_map_id:$('map').value||null,p_limit:Number($('limit').value)}),signal:controller.signal
-  });
-  const data=await response.json().catch(()=>null);
-  if(!response.ok){const error=new Error(data?.message||('Error '+response.status));error.code=data?.code||'';throw error}
-  if(!Array.isArray(data))throw new Error('El servidor devolvió datos de clasificación no válidos.');
-  if(request!==currentRequest)return;
-  if(!data.length){$('rows').innerHTML='<tr><td colspan="5" class="empty">Todavía no hay puntuaciones para esta selección.</td></tr>';$('status').textContent='Clasificación actualizada';return}
-  const names=Object.fromEntries(maps);$('rows').innerHTML=data.map(r=>`<tr><td class="rank">${Number(r.position)||'–'}</td><td>${escapeHtml(r.player_name)}</td><td>${escapeHtml(names[r.map_id]||r.map_id)}</td><td class="num"><strong>${Number(r.passengers).toLocaleString('es-ES')}</strong></td><td class="hideMobile">${r.updated_at?escapeHtml(new Date(r.updated_at).toLocaleDateString('es-ES')):'–'}</td></tr>`).join('');
-  $('status').textContent=`${data.length} resultados · actualización en directo`;
- }catch(e){
-  if(request!==currentRequest)return;
-  const missing=/PGRST202|Could not find the function/i.test((e.code||'')+' '+(e.message||''));
-  const message=missing?'Falta instalar la función de clasificación en Supabase. Ejecuta fix_leaderboard_v79.sql desde SQL Editor.':e.name==='AbortError'?'La conexión tardó demasiado. Comprueba Internet y pulsa Actualizar.':'No se pudo cargar la clasificación. Comprueba la conexión o la configuración de Supabase.';
-  $('status').textContent=message;$('rows').innerHTML='<tr><td colspan="5" class="empty">Clasificación no disponible.</td></tr>';console.warn('Clasificación:',e.code||e.message||e);
- }finally{clearTimeout(timeout)}
-}
-function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}$('refresh').onclick=load;$('map').onchange=load;$('limit').onchange=load;load();
-</script></body></html>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#182a32">
+    <title>Clasificación mundial · Mini RailWay</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="./leaderboard.css">
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <a class="logo" href="./index.html" aria-label="Volver al juego">🚆</a>
+        <div>
+          <h1>Clasificación mundial</h1>
+          <div class="static-style-1">Mini RailWay · Modo clásico</div>
+        </div>
+        <div class="static-style-2">
+          <a href="./index.html">← Volver al juego</a>
+        </div>
+      </div>
+      <section class="panel">
+        <h2>Mejores pasajeros transportados</h2>
+        <p>Récords de jugadores de todo el mundo. Solo se muestran puntuaciones del modo Clásico; los nombres son alias anónimos.</p>
+        <div class="filters">
+          <select id="map">
+            <option value="">Todos los mapas</option>
+          </select>
+          <select id="limit">
+            <option value="20">20 jugadores</option>
+            <option value="50" selected>50 jugadores</option>
+            <option value="100">100 jugadores</option>
+          </select>
+          <button id="refresh">Actualizar</button>
+        </div>
+        <div id="status" role="status">Conectando con la clasificación…</div>
+        <div class="static-style-3">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jugador</th>
+                <th>Mapa</th>
+                <th class="num">Pasajeros</th>
+                <th class="hideMobile">Actualizado</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr>
+                <td colspan="5" class="empty">Cargando…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p class="static-style-4">Las puntuaciones se sincronizan al terminar una partida con estadísticas activadas. La clasificación es comunitaria y las puntuaciones enviadas por clientes no constituyen una prueba antifraude.</p>
+    </main>
+    <script type="module" src="./leaderboard-1.js">
+    </script>
+  </body>
+</html>

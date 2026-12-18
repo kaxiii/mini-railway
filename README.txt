@@ -1,3 +1,7 @@
+VERSIÓN 0.84 — CLASIFICACIÓN PERSONAL Y CÓDIGO ORGANIZADO
+
+Ejecuta personal_rank_v084.sql en el editor SQL de Supabase para habilitar las posiciones personales por mapa. La función devuelve exclusivamente los puestos de la cuenta autenticada; las puntuaciones empatadas comparten puesto. Después publica todos los archivos del paquete en la misma carpeta. El selector y la pantalla de resultado muestran la posición del récord sincronizado; sin conexión, sincronización o función SQL muestran que el puesto no está disponible. Las partidas creativas no cuentan para la clasificación. El panel de administración utiliza gráficas circulares para resultados, actividad, modos y tipo de ferrocarril.
+
 VERSIÓN 0.83 — DESHACER TRAMOS, CUENTA Y ADMINISTRACIÓN
 
 Deshacer retira el último tramo construido que siga disponible sin revertir el tiempo ni las estadísticas. Mi cuenta abre una página con datos de perfil y estadísticas de partidas sincronizadas. El nombre para el juego se guarda en los metadatos de la cuenta; la clasificación puede seguir utilizando un alias del servidor. Administración añade gráficas de resultados por mapa, pasajeros, países y modos. No requiere migraciones SQL nuevas; se mantienen los requisitos previos de Supabase.
