@@ -1,3 +1,9 @@
+VERSIÓN 0.88 — PUESTO EN RECUADRO, MOMBASA Y ODESA
+
+La posición mundial aparece en un recuadro cuadrado junto a la puntuación al terminar la partida, a una escala similar. Los mapas de Mombasa (África) y Odesa (Europa oriental) se añaden a Cercanías. Sus costas, estuarios y ubicaciones son esquemáticos. Sube las carpetas localmaps/ y maps/ completas; no hay SQL adicional respecto a 0.85.
+
+Referencias geográficas: https://www.mombasa.go.ke/wp-content/uploads/2018/07/Mombasa-MCASP-Booklet-20th-May-1.pdf ; https://omr.gov.ua/images/File/DODATKI2013/strategia_eng.pdf ; https://www.fao.org/4/ac574e/AC574E03.htm
+
 VERSIÓN 0.87 — VAGONES, PUERTO MORESBY Y CLASIFICACIÓN
 
 Cada vagón sigue la vía y gira en curvas independientemente de la locomotora, también cuando el tren cambia de sentido. Al acercar el vagón arrastrado a un tren, la vista previa adopta su orientación. Puerto Moresby se encuentra en Cercanías / Sudeste asiático y Oceanía; el mapa es una interpretación esquemática de 54 estaciones y parajes. La clasificación incluye resumen, mediana, récords por mapa, distribución de puntuaciones y mejores registros, calculados únicamente a partir de las filas mostradas. No requiere SQL nuevo respecto a 0.85; continúa necesitando leaderboard_names_v085.sql si aún no se ha instalado.

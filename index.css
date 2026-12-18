@@ -4009,3 +4009,26 @@ html.night #home #choices .map-actions .play-map:disabled{
 #home .map-record { align-items: flex-start; }
 #home .map-record .map-position { margin-top: 0; line-height: 23px; }
 #home .map-record .map-score strong { line-height: 23px; }
+
+/* Posición y puntuación tienen la misma escala; la posición ocupa un cuadrado. */
+.result-score { align-items: center; gap: 14px; }
+.result-position {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: clamp(68px, 21vw, 100px);
+  height: clamp(68px, 21vw, 100px);
+  flex: 0 0 auto;
+  border: 2px solid #438d91;
+  border-radius: 9px;
+  font-size: clamp(42px, 8vw, 72px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.result-position[data-rank-length="3"] { font-size: clamp(34px, 6vw, 54px); }
+.result-position[data-rank-length="4"] { font-size: clamp(27px, 5vw, 43px); }
+.result-position[data-rank-length="5"], .result-position[data-rank-length="6"],
+.result-position[data-rank-length="7"], .result-position[data-rank-length="8"] { font-size: clamp(21px, 4vw, 33px); }
+.result-position:empty { display: none; }
+html.night .result-position { color: #b2ded7; border-color: #83bcb4; }
