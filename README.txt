@@ -1,3 +1,7 @@
+VERSIÓN 0.83 — DESHACER TRAMOS, CUENTA Y ADMINISTRACIÓN
+
+Deshacer retira el último tramo construido que siga disponible sin revertir el tiempo ni las estadísticas. Mi cuenta abre una página con datos de perfil y estadísticas de partidas sincronizadas. El nombre para el juego se guarda en los metadatos de la cuenta; la clasificación puede seguir utilizando un alias del servidor. Administración añade gráficas de resultados por mapa, pasajeros, países y modos. No requiere migraciones SQL nuevas; se mantienen los requisitos previos de Supabase.
+
 VERSIÓN 0.82 — VÍAS, CONTROLES Y VIENA–BRATISLAVA
 
 Las vías son ligeramente más finas en mapas grandes al acercar. Los controles para estirar las líneas aumentan con el tamaño de las ciudades. Se añade Viena–Bratislava a cercanías y a la clasificación. No requiere migraciones SQL nuevas.
