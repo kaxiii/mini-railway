@@ -1,3 +1,9 @@
+VERSIÓN 0.87 — VAGONES, PUERTO MORESBY Y CLASIFICACIÓN
+
+Cada vagón sigue la vía y gira en curvas independientemente de la locomotora, también cuando el tren cambia de sentido. Al acercar el vagón arrastrado a un tren, la vista previa adopta su orientación. Puerto Moresby se encuentra en Cercanías / Sudeste asiático y Oceanía; el mapa es una interpretación esquemática de 54 estaciones y parajes. La clasificación incluye resumen, mediana, récords por mapa, distribución de puntuaciones y mejores registros, calculados únicamente a partir de las filas mostradas. No requiere SQL nuevo respecto a 0.85; continúa necesitando leaderboard_names_v085.sql si aún no se ha instalado.
+
+Referencias geográficas: https://www.waterpng.com.pg/images/ADB_Projects/A2.3%20RP%20Port%20Moresby%20WSS%20.pdf ; https://www.awm.gov.au/collection/C2727896 ; https://pngembassy.org/prov2.html
+
 VERSIÓN 0.86 — MAPAS SEPARADOS Y AUCKLAND
 
 Cada escenario de Cercanías está en localmaps/ y cada escenario de país en maps/. El registro y la geografía de cada mapa viven en su propio archivo. Al publicar, sube los directorios completos sin cambiar sus nombres; el service worker guarda los mapas para uso sin conexión. Se añade Auckland a Cercanías, dentro de Sudeste asiático y Oceanía. Es una interpretación geográfica esquemática. El fantasma del vagón sigue el puntero y el puesto está alineado con la puntuación. No se requiere SQL adicional respecto a la versión 0.85.

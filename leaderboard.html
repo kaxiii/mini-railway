@@ -54,6 +54,16 @@
           </table>
         </div>
       </section>
+      <section class="panel" aria-labelledby="summaryTitle">
+        <h2 id="summaryTitle">Análisis de los resultados mostrados</h2>
+        <p>Los datos y gráficos corresponden solo a los registros de la tabla y cambian con el mapa y el límite seleccionados.</p>
+        <div id="summary" class="summary-grid" aria-live="polite"></div>
+        <div class="charts-grid">
+          <section><h3>Récords por mapa</h3><div id="mapChart"></div></section>
+          <section><h3>Distribución de puntuaciones</h3><div id="scoreChart"></div></section>
+          <section class="chart-wide"><h3>Mayores puntuaciones</h3><div id="topChart"></div></section>
+        </div>
+      </section>
       <p class="static-style-4">Las puntuaciones se sincronizan al terminar una partida con estadísticas activadas. La clasificación es comunitaria y las puntuaciones enviadas por clientes no constituyen una prueba antifraude.</p>
     </main>
     <script type="module" src="./leaderboard-1.js">

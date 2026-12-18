@@ -227,7 +227,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.86 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.87 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -710,7 +710,7 @@ let dynamic=map.querySelector('#mapDynamic');
   }
   );
   lines.forEach((l,k)=>l.trains.forEach((t,j)=>{
-    s+=`<g id="train-${k}-${j}" data-train="${k}:${j}" style="cursor:pointer" pointer-events="all">${Array.from({length:t.wagons||0},(_,i)=>{let load=Math.min(1,t.on.length/trainCapacity(t));return `<g transform="translate(${-32-i*29} 0)"><path d="M12 0H18" stroke="#78888a" stroke-width="3"/><rect x="-13" y="-7" width="26" height="14" rx="1" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-11" y="-3" width="${22*load}" height="6" fill="white"/></g>`}).join('')}<path d="M-13.6 -7.2 H6.4 Q15.2 -7.2 16.8 0 Q15.2 7.2 6.4 7.2 H-13.6 Q-16 7.2 -16 4 V-4 Q-16 -7.2 -13.6 -7.2Z" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8" opacity=".62"/><rect x="-10.4" y="-4" width="${16.8*Math.min(1,t.on.length/trainCapacity(t))}" height="8" fill="white"/></g>`}));if(heat)cities.forEach((c,i)=>{if(!available(i))return;let n=c.q.length,col=n>=100?'#dc5147':n>=40?'#e7aa32':'#58a77a',r=20+Math.min(55,Math.sqrt(n)*3);s+=`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${col}" opacity=".23" pointer-events="none"/>`});lines.forEach((l,k)=>{for(let h of endHandles(k)){let dx=h.x-h.c.x,dy=h.y-h.c.y,d=Math.hypot(dx,dy)||1;let z=citySymbolScale(),x=h.x,y=h.y;s+=`<g data-endgroup="${k}:${h.side}" data-z="${citySymbolScale()}" data-x="${h.c.x}" data-y="${h.c.y}"><path d="M${h.c.x} ${h.c.y} L${x} ${y}" stroke="${lineColor(k)}" stroke-width="${5*z}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${9*z}" fill="${lineColor(k)}" stroke="white" stroke-width="${2*z}" data-handle="${h.side}" data-handle-line="${k}" style="cursor:grab"/>`;if(!hub(h.id)||national()){let tx=x+dx/d*15*z,ty=y+dy/d*15*z;s+=`<text x="${tx}" y="${ty}" text-anchor="${dx>1?'start':dx< -1?'end':'middle'}" dominant-baseline="central" font-size="${12*z}" font-weight="bold" fill="${lineColor(k)}" stroke="#fffefa" stroke-width="${3*z}" paint-order="stroke" pointer-events="none">${
+    s+=`<g id="train-${k}-${j}" data-train="${k}:${j}" style="cursor:pointer" pointer-events="all">${Array.from({length:t.wagons||0},(_,i)=>{let load=Math.min(1,t.on.length/trainCapacity(t));return `<g data-wagon="${i}" transform="translate(${-32-i*29} 0)"><path d="M12 0H18" stroke="#78888a" stroke-width="3"/><rect x="-13" y="-7" width="26" height="14" rx="1" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-11" y="-3" width="${22*load}" height="6" fill="white"/></g>`}).join('')}<path d="M-13.6 -7.2 H6.4 Q15.2 -7.2 16.8 0 Q15.2 7.2 6.4 7.2 H-13.6 Q-16 7.2 -16 4 V-4 Q-16 -7.2 -13.6 -7.2Z" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8" opacity=".62"/><rect x="-10.4" y="-4" width="${16.8*Math.min(1,t.on.length/trainCapacity(t))}" height="8" fill="white"/></g>`}));if(heat)cities.forEach((c,i)=>{if(!available(i))return;let n=c.q.length,col=n>=100?'#dc5147':n>=40?'#e7aa32':'#58a77a',r=20+Math.min(55,Math.sqrt(n)*3);s+=`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${col}" opacity=".23" pointer-events="none"/>`});lines.forEach((l,k)=>{for(let h of endHandles(k)){let dx=h.x-h.c.x,dy=h.y-h.c.y,d=Math.hypot(dx,dy)||1;let z=citySymbolScale(),x=h.x,y=h.y;s+=`<g data-endgroup="${k}:${h.side}" data-z="${citySymbolScale()}" data-x="${h.c.x}" data-y="${h.c.y}"><path d="M${h.c.x} ${h.c.y} L${x} ${y}" stroke="${lineColor(k)}" stroke-width="${5*z}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${9*z}" fill="${lineColor(k)}" stroke="white" stroke-width="${2*z}" data-handle="${h.side}" data-handle-line="${k}" style="cursor:grab"/>`;if(!hub(h.id)||national()){let tx=x+dx/d*15*z,ty=y+dy/d*15*z;s+=`<text x="${tx}" y="${ty}" text-anchor="${dx>1?'start':dx< -1?'end':'middle'}" dominant-baseline="central" font-size="${12*z}" font-weight="bold" fill="${lineColor(k)}" stroke="#fffefa" stroke-width="${3*z}" paint-order="stroke" pointer-events="none">${
       lineName(k)
     }
     </text>`}s+=`</g>`}});cities.forEach((c,i)=>{if(!available(i))return;let r=hub(i)?11:c.special?13:9,ot=overload.get(i)||0,showOverload=ot>=3000;s+=`<g data-city="${i}" style="cursor:grab"><title>${
@@ -1152,26 +1152,83 @@ function advanceTrains(minutes){
   ))
 }
 
-const motionCache=new Map();let motionKey='';function paintTrains(){
-  if(motionKey!==networkKey){
-    motionCache.clear();motionKey=networkKey
-  }
-  lines.forEach((l,k)=>l.trains.forEach((t,j)=>{
-    let el=$(`train-${k}-${j}`);if(!el)return;let a=cities[l.stops[t.i]],b=cities[l.stops[t.i+t.d]];if(!a||!b)return;let key=k+':'+t.i+':'+t.d,path=motionCache.get(key);if(!path){
-      let pts=geometry(a,b,k);let pieces=trackCache[k].filter(q=>pts.slice(1).some((v,i)=>onSegment(q.rawA,pts[i],v)&&onSegment(q.rawB,pts[i],v)));if(t.d<0)pieces=pieces.slice().reverse().map(q=>({
-        ...q,a:q.b,b:q.a
+const motionCache = new Map();
+let motionKey = '';
+
+// La misma vía y geometría sirven para locomotora y vagones.
+function motionPath(line, lineIndex, station, direction) {
+  const key = `${lineIndex}:${station}:${direction}`;
+  if (motionCache.has(key)) return motionCache.get(key);
+  const a = cities[line.stops[station]], b = cities[line.stops[station + direction]];
+  if (!a || !b) return null;
+  const points = geometry(a, b, lineIndex);
+  let pieces = trackCache[lineIndex].filter(piece => points.slice(1).some((point, i) =>
+    onSegment(piece.rawA, points[i], point) && onSegment(piece.rawB, points[i], point)
+  ));
+  if (direction < 0) pieces = pieces.slice().reverse().map(piece => ({ ...piece, a: piece.b, b: piece.a }));
+  const node = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  node.setAttribute('d', rounded(pieces.length ? pieces.flatMap(piece => [piece.a, piece.b]) : points, 10));
+  const result = { node, len: node.getTotalLength() };
+  motionCache.set(key, result);
+  return result;
+}
+function pathPose(path, distance) {
+  const d = Math.max(0, Math.min(path.len, distance));
+  const p = path.node.getPointAtLength(d);
+  const before = path.node.getPointAtLength(Math.max(0, d - 1));
+  const after = path.node.getPointAtLength(Math.min(path.len, d + 1));
+  return { x: p.x, y: p.y, angle: Math.atan2(after.y - before.y, after.x - before.x) };
+}
+function wagonPose(line, lineIndex, train, offset) {
+  let station = train.i, direction = train.d;
+  let path = motionPath(line, lineIndex, station, direction);
+  if (!path) return null;
+  let distance = train.f * path.len - offset;
+  // Retrocede por tramos anteriores; en los extremos sigue la vía de regreso.
+  for (let guard = 0; distance < 0 && guard < 100; guard++) {
+    let previous = station - direction;
+    if (previous < 0 || previous >= line.stops.length) {
+      if (circular(line)) {
+        station = direction > 0 ? line.stops.length - 1 : 0;
+        previous = station - direction;
+      } else {
+        direction = -direction;
+        previous = station - direction;
       }
-      ));let points=pieces.length?pieces.flatMap(q=>[q.a,q.b]):pts;let node=document.createElementNS('http://www.w3.org/2000/svg','path');node.setAttribute('d',rounded(points,10));path={
-        node,len:node.getTotalLength()
-      }
-      ;motionCache.set(key,path)
     }
-    let d=t.f*path.len,p=path.node.getPointAtLength(d),q=path.node.getPointAtLength(Math.min(path.len,d+1)),r=path.node.getPointAtLength(Math.max(0,d-1));if(t===followTrain&&!homeOpen){
-      view.x=p.x-view.w/2;view.y=p.y-view.h/2;map.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);el.querySelector(':scope > path').setAttribute('stroke','#172326');
-    }
-    el.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y-r.y,q.x-r.x)*180/Math.PI}) scale(${symbolScale()*(national()?.62:1)})`)
+    const prior = motionPath(line, lineIndex, previous, direction);
+    if (!prior || prior.len <= 0) break;
+    station = previous;
+    path = prior;
+    distance += path.len;
   }
-  ))
+  return pathPose(path, distance);
+}
+function paintTrains() {
+  if (motionKey !== networkKey) { motionCache.clear(); motionKey = networkKey; }
+  lines.forEach((line, k) => line.trains.forEach((train, j) => {
+    const el = $(`train-${k}-${j}`);
+    const path = motionPath(line, k, train.i, train.d);
+    if (!el || !path) return;
+    const locomotive = pathPose(path, train.f * path.len);
+    const scale = symbolScale() * (national() ? .62 : 1);
+    if (train === followTrain && !homeOpen) {
+      view.x = locomotive.x - view.w / 2;
+      view.y = locomotive.y - view.h / 2;
+      map.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+      el.querySelector(':scope > path').setAttribute('stroke', '#172326');
+    }
+    el.setAttribute('transform', `translate(${locomotive.x} ${locomotive.y}) rotate(${locomotive.angle * 180 / Math.PI}) scale(${scale})`);
+    el.querySelectorAll('[data-wagon]').forEach(wagon => {
+      const index = Number(wagon.dataset.wagon);
+      const pose = wagonPose(line, k, train, (32 + index * 29) * scale);
+      if (!pose) return;
+      const dx = (pose.x - locomotive.x) / scale, dy = (pose.y - locomotive.y) / scale;
+      const cos = Math.cos(locomotive.angle), sin = Math.sin(locomotive.angle);
+      const x = dx * cos + dy * sin, y = -dx * sin + dy * cos;
+      wagon.setAttribute('transform', `translate(${x} ${y}) rotate(${(pose.angle - locomotive.angle) * 180 / Math.PI})`);
+    });
+  }));
 }
 
 function boundsFor(v){
@@ -1226,7 +1283,7 @@ const mapGroups=[
  ['Europa occidental',['valencia','barcelona','madrid','zaragoza','bilbao','castellon','milano','naples','spain','italy','frankfurt','rhein','marseille','randstad','france','london','manchester','viennabratislava']],
  ['Europa oriental',['athens','bucharest','petersburg','georgia','batumi']],
  ['Asia',['tokyo','shanghai','kansai','seoul','busan','pearl','vladivostok','mumbai','delhi','uae','doha','bahrain']],
- ['Sudeste asiático y Oceanía',['jakarta','hanoi','adelaide','auckland']],
+ ['Sudeste asiático y Oceanía',['jakarta','hanoi','adelaide','auckland','portmoresby']],
  ['África',['lagos','cairo','oran','tunis']],
  ['América',['cascadia','sanfrancisco','newyork','rio','buenosaires']]
 ];function closeMapStats(){
@@ -1583,7 +1640,7 @@ function makeHome(){
  const nationalIds=['spain','france','georgia','bahrain','italy'];
  const eligible=Object.entries(scenarios).filter(([id])=>railType==='long'?nationalIds.includes(id):!nationalIds.includes(id));
  const used=new Set(groups.flatMap(g=>g[1]));groups.push(['Otros mapas',eligible.map(([id])=>id).filter(id=>!used.has(id))]);
- const nations={auckland:['🇳🇿','Nueva Zelanda'],batumi:['🇬🇪','Georgia'],
+ const nations={portmoresby:['🇵🇬','Papúa Nueva Guinea'],auckland:['🇳🇿','Nueva Zelanda'],batumi:['🇬🇪','Georgia'],
     valencia:["🇪🇸","España"],barcelona:["🇪🇸","España"],madrid:["🇪🇸","España"],zaragoza:["🇪🇸","España"],bilbao:["🇪🇸","España"],castellon:["🇪🇸","España"],milano:["🇮🇹","Italia"],naples:["🇮🇹","Italia"],spain:["🇪🇸 🇵🇹 🇦🇩","España, Portugal y Andorra"],frankfurt:["🇩🇪","Alemania"],rhein:["🇩🇪","Alemania"],marseille:["🇫🇷","Francia"],france:["🇫🇷","Francia"],randstad:["🇳🇱","Países Bajos"],london:["🇬🇧","Reino Unido"],manchester:["🇬🇧","Reino Unido"],tokyo:["🇯🇵","Japón"],kansai:["🇯🇵","Japón"],shanghai:["🇨🇳","China"],pearl:["🇨🇳","China"],busan:["🇰🇷","Corea del Sur"],seoul:["🇰🇷","Corea del Sur"],hanoi:["🇻🇳","Vietnam"],bucharest:["🇷🇴","Rumanía"],petersburg:["🇷🇺","Rusia"],vladivostok:["🇷🇺","Rusia"],mumbai:["🇮🇳","India"],delhi:["🇮🇳","India"],georgia:["🇬🇪","Georgia"],bahrain:["🇧🇭","Baréin"],italy:["🇮🇹","Italia"],adelaide:["🇦🇺","Australia"],jakarta:["🇮🇩","Indonesia"],doha:["🇶🇦","Catar"],uae:["🇦🇪","Emiratos Árabes Unidos"],athens:["🇬🇷","Grecia"],viennabratislava:["🇦🇹 🇸🇰","Austria y Eslovaquia"],newyork:["🇺🇸","Estados Unidos"],sanfrancisco:["🇺🇸","Estados Unidos"],tunis:["🇹🇳","Túnez"],oran:["🇩🇿","Argelia"],cairo:["🇪🇬","Egipto"],cascadia:["🇺🇸 🇨🇦","Estados Unidos y Canadá"],lagos:["🇳🇬","Nigeria"],rio:["🇧🇷","Brasil"],buenosaires:["🇦🇷","Argentina"]
   }
   ;
@@ -1982,7 +2039,7 @@ wagonToken.addEventListener('pointerdown',e=>{
   ;wagonToken.setPointerCapture(e.pointerId);e.preventDefault()
 }
 );wagonToken.addEventListener('pointermove',e=>{
-  if(!wagonDrag)return;let g=$('wagonGhost');g.hidden=false;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.opacity=wagonTarget(e)?'1':'.65'
+  if(!wagonDrag)return;let g=$('wagonGhost');g.hidden=false;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';let target=wagonTarget(e);g.style.opacity=target?'1':'.65';let k=lines.findIndex(l=>l.trains.includes(target)),j=k<0?-1:lines[k].trains.indexOf(target),transform=k<0?'':($(`train-${k}-${j}`)?.getAttribute('transform')||''),angle=Number(transform.match(/rotate\(([-.0-9]+)/)?.[1]||0);g.style.transform=`translate(-50%,-50%) rotate(${angle}deg)`
 }
 );function endWagon(){
   wagonDrag=null;$('wagonGhost').hidden=true
@@ -2157,7 +2214,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.86'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.87'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{
