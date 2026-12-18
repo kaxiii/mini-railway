@@ -4,7 +4,7 @@ import {
 }
  from './supabase-config.js';
 
-const maps=[['valencia','València'],['barcelona','Barcelona'],['madrid','Madrid'],['zaragoza','Zaragoza'],['bilbao','Bilbao'],['castellon','Castelló'],['milano','Milano'],['naples','Nápoles'],['athens','Atenas'],['frankfurt','Frankfurt'],['rhein','Rin-Ruhr'],['marseille','Marsella'],['randstad','Randstad'],['bucharest','Bucarest'],['petersburg','San Petersburgo'],['vladivostok','Vladivostok'],['mumbai','Mumbai'],['delhi','Delhi'],['newyork','Nueva York'],['viennabratislava','Viena–Bratislava'],['georgia','Georgia'],['bahrain','Baréin'],['italy','Italia'],['london','Londres'],['manchester','North West England'],['tokyo','Kantō'],['shanghai','Shanghái'],['kansai','Kansai'],['seoul','Seúl'],['busan','Busan'],['pearl','Delta del río Perla'],['uae','Abu Dabi–Dubái'],['hanoi','Hanói'],['jakarta','Yakarta'],['doha','Doha'],['adelaide','Adelaida'],['lagos','Lagos'],['cairo','El Cairo'],['sanfrancisco','San Francisco'],['rio','Río de Janeiro'],['buenosaires','Buenos Aires'],['oran','Orán'],['tunis','Túnez'],['cascadia','Seattle–Vancouver'],['spain','Península Ibérica'],['france','Francia']];
+const maps=[['valencia','València'],['barcelona','Barcelona'],['madrid','Madrid'],['zaragoza','Zaragoza'],['bilbao','Bilbao'],['castellon','Castelló'],['milano','Milano'],['naples','Nápoles'],['athens','Atenas'],['frankfurt','Frankfurt'],['rhein','Rin-Ruhr'],['marseille','Marsella'],['randstad','Randstad'],['bucharest','Bucarest'],['petersburg','San Petersburgo'],['vladivostok','Vladivostok'],['mumbai','Mumbai'],['delhi','Delhi'],['newyork','Nueva York'],['viennabratislava','Viena–Bratislava'],['batumi','Batumi'],['georgia','Georgia'],['bahrain','Baréin'],['italy','Italia'],['london','Londres'],['manchester','North West England'],['tokyo','Kantō'],['shanghai','Shanghái'],['kansai','Kansai'],['seoul','Seúl'],['busan','Busan'],['pearl','Delta del río Perla'],['uae','Abu Dabi–Dubái'],['hanoi','Hanói'],['jakarta','Yakarta'],['doha','Doha'],['adelaide','Adelaida'],['lagos','Lagos'],['cairo','El Cairo'],['sanfrancisco','San Francisco'],['rio','Río de Janeiro'],['buenosaires','Buenos Aires'],['oran','Orán'],['tunis','Túnez'],['cascadia','Seattle–Vancouver'],['spain','Península Ibérica'],['france','Francia']];
 
 const $=id=>document.getElementById(id);
 for(const [id,name] of maps){
@@ -25,7 +25,7 @@ async function load(){
 
    try{
 
-      const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/get_world_leaderboard',{
+      const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/get_world_leaderboard_named',{
 
          method:'POST',headers:{
         apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'
@@ -70,7 +70,7 @@ async function load(){
 
       const missing=/PGRST202|Could not find the function/i.test((e.code||'')+' '+(e.message||''));
 
-      const message=missing?'Falta instalar la función de clasificación en Supabase. Ejecuta fix_leaderboard_v79.sql desde SQL Editor.':e.name==='AbortError'?'La conexión tardó demasiado. Comprueba Internet y pulsa Actualizar.':'No se pudo cargar la clasificación. Comprueba la conexión o la configuración de Supabase.';
+      const message=missing?'Falta instalar la función de clasificación en Supabase. Ejecuta leaderboard_names_v085.sql desde SQL Editor.':e.name==='AbortError'?'La conexión tardó demasiado. Comprueba Internet y pulsa Actualizar.':'No se pudo cargar la clasificación. Comprueba la conexión o la configuración de Supabase.';
 
       $('status').textContent=message;
     $('rows').innerHTML='<tr><td colspan="5" class="empty">Clasificación no disponible.</td></tr>';

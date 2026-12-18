@@ -3995,3 +3995,12 @@ html.night #home #choices .map-actions .play-map:disabled{
 .static-style-5 { float:right }
 .static-style-6 { display:grid;place-items:center;flex:none;width:64px;height:64px;border:5px solid #27854c;border-radius:50%;font-weight:800;font-size:16px }
 .static-style-7 { flex:1 }
+
+/* Puesto mundial junto al récord del mapa y resultado. */
+#home .map-record { flex-direction: row; gap: 12px; }
+#home .map-record .map-position { font-size: 24px; font-weight: 800; line-height: 1; color: #347c76; }
+#home .map-record .map-position:empty { display: none; }
+#home .map-score { display: flex; flex-direction: column; align-items: center; }
+.result-score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
+.result-position { color: #347c76; font-size: 28px; font-weight: 800; }
+.result-position:empty { display: none; }

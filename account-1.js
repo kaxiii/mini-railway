@@ -64,7 +64,19 @@ async function load(){
     }
     const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',Math.max(0,...rows.map(r=>Number(r.passengers_transported)||0))],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
     $('stats').replaceChildren(...values.map(([k,v])=>metric(k,v)));
-    if(!rows.length)$('statsStatus').textContent='Todavía no hay partidas sincronizadas.'
+    try {
+      const { data: ranks, error: rankError } = await db.rpc('get_my_map_ranks');
+      if (rankError) throw rankError;
+      const validRanks = (ranks || []).filter(r => Number(r.passengers) > 0 && Number(r.position) > 0);
+      $('stats').append(
+        metric('Mapas en 1.º puesto', validRanks.filter(r => Number(r.position) === 1).length),
+        metric('Mapas en el top 3', validRanks.filter(r => Number(r.position) <= 3).length)
+      );
+    } catch (rankError) {
+      $('statsStatus').textContent = 'Las posiciones no están disponibles. Comprueba la conexión y la función de puestos en Supabase.';
+    }
+
+    if(!rows.length && !$('statsStatus').textContent)$('statsStatus').textContent='Todavía no hay partidas sincronizadas.'
   }
   catch(e){
     if(user)$('statsStatus').textContent='No se pudieron cargar las estadísticas: '+(e.message||'comprueba la conexión');

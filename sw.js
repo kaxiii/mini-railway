@@ -1,7 +1,7 @@
-const VERSION='0.84',CACHE='mini-railway-v84';
+const VERSION='0.85',CACHE='mini-railway-v85';
 
 
-const FILES = ['./', './index.html', './account.html', './admin.html', './leaderboard.html', './manifest.webmanifest', './mini_railway_scores.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './account-1.js', './account.css', './admin-1.js', './admin.css', './analytics.js', './index-1.js', './index-2.js', './index-3.js', './index.css', './leaderboard-1.js', './leaderboard.css', './mini_railway_maps.js', './supabase-config.js', './sw.js'];
+const FILES = ['./', './index.html', './account.html', './admin.html', './leaderboard.html', './manifest.webmanifest', './mini_railway_scores.json', './icon-192.png', './icon-512.png', './icon-maskable.png', './account-1.js', './account.css', './admin-1.js', './admin.css', './analytics.js', './batumi-map.js', './index-1.js', './index-2.js', './index-3.js', './index.css', './leaderboard-1.js', './leaderboard.css', './mini_railway_maps.js', './supabase-config.js', './sw.js'];
 
 
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{

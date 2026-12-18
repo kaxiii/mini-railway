@@ -1,3 +1,7 @@
+# Mini RailWay 0.85 — nombres de clasificación
+
+Ejecuta `leaderboard_names_v085.sql` en SQL Editor. Si no se ha instalado previamente la función de puestos personales, ejecuta `personal_rank_v084.sql` corregido. El nuevo RPC publica el nombre para el juego o el nombre del perfil, y no devuelve correos ni UUID. La clasificación requiere esta migración; hasta instalarla no cargará. Los puestos personales y la cuenta utilizan la función anterior.
+
 # Mini RailWay 0.84 — posición personal
 
 Ejecuta `personal_rank_v084.sql` después de crear `public.map_records`, y publica todos los archivos. La función solo devuelve filas correspondientes a `auth.uid()`; los empates comparten posición. No modifica las tablas existentes. Si no está instalada o no hay conexión, el juego indica que la posición no está disponible.

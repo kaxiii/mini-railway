@@ -1,3 +1,9 @@
+VERSIÓN 0.85 — BATUMI, POSICIONES Y NOMBRES PÚBLICOS
+
+El mapa de Batumi y Ayaria se incluye en Cercanías / Europa oriental. Sus accidentes geográficos y posiciones son esquemáticos. Las tarjetas muestran el puesto junto al récord; Mi cuenta muestra cuántos mapas tienen primer puesto o top 3 (incluye empates). Para la clasificación con nombres ejecuta leaderboard_names_v085.sql en Supabase SQL Editor; si aún no instalaste los puestos personales, ejecuta también personal_rank_v084.sql. La clasificación hace público el nombre para el juego o, si falta, el nombre del perfil; sin nombre usa un alias. Publica todos los archivos y actualiza la PWA.
+
+Referencias geográficas: https://visitajara.com/public/en/about-ajara ; https://airnav.ge/storage/files/doc/climatologiclsummary2010-2014.pdf ; https://georgianencyclopedia.ge/ka/form_eng/206 .
+
 VERSIÓN 0.84 — CLASIFICACIÓN PERSONAL Y CÓDIGO ORGANIZADO
 
 Ejecuta personal_rank_v084.sql en el editor SQL de Supabase para habilitar las posiciones personales por mapa. La función devuelve exclusivamente los puestos de la cuenta autenticada; las puntuaciones empatadas comparten puesto. Después publica todos los archivos del paquete en la misma carpeta. El selector y la pantalla de resultado muestran la posición del récord sincronizado; sin conexión, sincronización o función SQL muestran que el puesto no está disponible. Las partidas creativas no cuentan para la clasificación. El panel de administración utiliza gráficas circulares para resultados, actividad, modos y tipo de ferrocarril.
