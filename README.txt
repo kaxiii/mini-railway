@@ -1,3 +1,9 @@
+VERSIÓN 0.91 — LARGA DISTANCIA, SÃO LUÍS Y MELBOURNE
+
+En Larga distancia cada tren aporta 200 plazas y cada vagón 200 plazas. Las estaciones aparecen cada 6 horas de juego, un 50 % más que las 4 horas de Cercanías. La espera final tras la última estación conserva 4 horas; la barra y los indicadores se ajustan a cada fase y tipo de red. Cercanías conserva 100 plazas por tren y 120 por vagón. Añadidos São Luís y Melbourne. Se incluyen asimismo los mapas individuales entregados desde la versión 0.90. No se necesita SQL adicional respecto a 0.85.
+
+Referencias geográficas: https://geoftp.ibge.gov.br/cartas_e_mapas/mapas_municipais/estimativas_populacionais/2017/MA/sao_luis_2017_v1.pdf ; https://www.bom.gov.au/water/nwa/2024/melbourne/regiondescription/geographicinformation.shtml
+
 VERSIÓN 0.90 — DESCUBRIMIENTO AUTOMÁTICO DE MAPAS
 
 El selector descubre archivos .js de localmaps/ y maps/ a través del listado del servidor o de la API pública del repositorio GitHub Pages (rama predeterminada). localmaps corresponde a Cercanías y maps a Larga distancia. Si el servidor no ofrece listado o no hay conexión, se utiliza la última lista descargada o la lista incluida. Los mapas detectados se guardan en la caché tras cargarse. Los archivos deben registrar escenarios en scenarios y pueden declarar region, country y flag; si no indican región se muestran en Otros mapas.

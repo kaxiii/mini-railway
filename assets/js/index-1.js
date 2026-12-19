@@ -27,6 +27,9 @@ function national(){
 function lineName(k){
   return escapeText(lines[k]?.name || (national()?'L'+(k+1):'C-'+(k+1)))
 }
+// Larga distancia tiene trenes más capaces y ciudades cada seis horas.
+function unlockInterval(){ return national() ? 360 : 240; }
+function wagonCapacity(){ return national() ? 200 : 120; }
 let unlocked=new Set(),unlockRadius=0,nextUnlock=0,completed=false,completionSpeed=1;
 
 function available(i){
@@ -54,7 +57,7 @@ function initUnlocks(){
     if(unlocked.size<3)unlocked.add(best)
   }
   unlockRadius=Math.max(maxEdge*1.05,Math.min(initialView.w,initialView.h)/12*.20);
-  nextUnlock=time+240;
+  nextUnlock=time+(unlocked.size>=cities.length?240:unlockInterval());
   if(creative)unlocked=new Set(cities.map((_,i)=>i))
 }
 
@@ -74,7 +77,7 @@ function unlockCity(){
     id:v.i,start:performance.now(),x:view.x,y:view.y
   }
   ;
-  nextUnlock=time+240;
+  nextUnlock=time+(unlocked.size>=cities.length?240:unlockInterval());
   logEvent("Desbloqueo: "+cities[v.i].name);
   msg='Nueva estación: '+cities[v.i].name+' · '+unlocked.size+'/'+cities.length;
 }
@@ -227,7 +230,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.90 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.91 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -409,7 +412,7 @@ function trimLine(l,i,side){
   note('Recorrido acortado. ');
 }
 function trainCapacity(t){
-  return 100+120*(t.wagons||0)
+  return (national()?200:100)+wagonCapacity()*(t.wagons||0)
 }
 function buy(position=null){
   let l=lines[selected];
@@ -471,7 +474,7 @@ function stats(){
   let l=lines[selected];
   if(!l)return '';
   let n=l.trains.length,wait=l.stops.reduce((a,i)=>a+cities[i].q.length,0),occ=l.trains.reduce((a,t)=>a+t.on.length,0);
-  return `<section class="stats"><b style="color:${lineColor(selected)}">${lineName(selected)} · Indicadores</b><div class="statgrid"><div><small>Frecuencia estimada</small><strong>${Math.round(headway(l))} min</strong></div><div><small>Capacidad/h/sentido</small><strong>${Math.round(7200/headway(l))}</strong></div><div><small>Ocupación</small><strong>${Math.round(100*occ/Math.max(1,l.trains.reduce((a,t)=>a+trainCapacity(t),0)))}%</strong></div><div><small>Espera en estaciones</small><strong>${wait}</strong></div><div><small>Coste diario</small><strong>${(2400*n).toLocaleString('es-ES')} €</strong></div><div><small>Distancia aprox.</small><strong>${Math.round(l.stops.slice(1).reduce((a,id,j)=>a+dist(l.stops[j],id),0))} km</strong></div></div><button onclick="rememberAction();spaceTrains(lines[selected]);render()">Regular frecuencias</button></section>`
+  return `<section class="stats"><b style="color:${lineColor(selected)}">${lineName(selected)} · Indicadores</b><div class="statgrid"><div><small>Frecuencia estimada</small><strong>${Math.round(headway(l))} min</strong></div><div><small>Capacidad/h/sentido</small><strong>${n?Math.round(60*(l.trains.reduce((sum,t)=>sum+trainCapacity(t),0)/n)/headway(l)):0}</strong></div><div><small>Ocupación</small><strong>${Math.round(100*occ/Math.max(1,l.trains.reduce((a,t)=>a+trainCapacity(t),0)))}%</strong></div><div><small>Espera en estaciones</small><strong>${wait}</strong></div><div><small>Coste diario</small><strong>${(2400*n).toLocaleString('es-ES')} €</strong></div><div><small>Distancia aprox.</small><strong>${Math.round(l.stops.slice(1).reduce((a,id,j)=>a+dist(l.stops[j],id),0))} km</strong></div></div><button onclick="rememberAction();spaceTrains(lines[selected]);render()">Regular frecuencias</button></section>`
 }
 function undo(){
   undoAction()
@@ -675,8 +678,9 @@ function updateUnlockProgress(){
     $('victoryModal').hidden=false;
   }
    $('unlockFill').style.background=final?'#347bc5':'#27854c';
-  let elapsed=Math.max(0,Math.min(240,240-remaining));
-  $('unlockFill').style.width=(elapsed/240*100)+'%';
+  let interval=final?240:unlockInterval(),elapsed=Math.max(0,Math.min(interval,interval-remaining));
+  p.setAttribute('aria-valuemax',interval);
+  $('unlockFill').style.width=(elapsed/interval*100)+'%';
   p.setAttribute('aria-valuenow',elapsed);
   p.title=(final?'Fin del desafío en ':'Próxima ciudad en ')+Math.floor(remaining/60)+' h '+remaining%60+' min de juego';
   p.setAttribute('aria-valuetext',p.title)
@@ -1271,7 +1275,7 @@ function play(id){
     }
     ],retired:[],events:[]
   }
-  ;closeFinance();served=lost=tick=0;time=360;acc=0;drag=cursor=dragSide=pan=null;heat=false;$('heat').classList.remove('active');msg='Crea tu primera línea para empezar.';initialView=boundsFor(v);initUnlocks();if(!creative)msg="Conecta las tres primeras ciudades. Nuevas estaciones cada 4 horas de juego.";$('region').textContent=national()?'Larga distancia':'Cercanías';$('mapTitle').textContent=v.name;$('hintRegion').textContent=v.name.toUpperCase()+(id==='spain'?' · LARGA DISTANCIA':' · ÁREA METROPOLITANA');homeOpen=false;$('home').hidden=true;logEvent("Inicio de partida");setSpeed(0);resetView();render();window.dispatchEvent(new CustomEvent('mr:game-start',{
+  ;closeFinance();served=lost=tick=0;time=360;acc=0;drag=cursor=dragSide=pan=null;heat=false;$('heat').classList.remove('active');msg='Crea tu primera línea para empezar.';initialView=boundsFor(v);initUnlocks();if(!creative)msg=`Conecta las tres primeras ciudades. Nuevas estaciones cada ${unlockInterval()/60} horas de juego.`;$('wagonToken').title=`Arrastra sobre un tren para añadir ${wagonCapacity()} plazas`;$('region').textContent=national()?'Larga distancia':'Cercanías';$('mapTitle').textContent=v.name;$('hintRegion').textContent=v.name.toUpperCase()+(national()?' · LARGA DISTANCIA':' · ÁREA METROPOLITANA');homeOpen=false;$('home').hidden=true;logEvent("Inicio de partida");setSpeed(0);resetView();render();window.dispatchEvent(new CustomEvent('mr:game-start',{
     detail:{
       mapId:id,mode:creative?'creative':'classic',railType
     }
@@ -2033,7 +2037,7 @@ function escapeText(v){
 // El fantasma debe usar coordenadas del viewport, fuera de la cabecera transformada.
 document.body.appendChild($('wagonGhost'));
 var followTrain=null;const wagonToken=$('wagonToken');let wagonDrag=null;function attachWagon(t){
-  if(!t||!lines.some(l=>l.trains.includes(t)))return note('Suelta el vagón sobre un tren.');if(!creative&&money<25000)return note('Presupuesto insuficiente.');rememberAction();if(!creative)spend(25000,'Compra de vagón');t.wagons=(t.wagons||0)+1;note('Vagón incorporado: +120 plazas.');render();paintTrains();if(followTrain)updateTrainPanel()
+  if(!t||!lines.some(l=>l.trains.includes(t)))return note('Suelta el vagón sobre un tren.');if(!creative&&money<25000)return note('Presupuesto insuficiente.');rememberAction();if(!creative)spend(25000,'Compra de vagón');t.wagons=(t.wagons||0)+1;note('Vagón incorporado: +'+wagonCapacity()+' plazas.');render();paintTrains();if(followTrain)updateTrainPanel()
 }
 function wagonTarget(e){
   let el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-train]');if(el){
@@ -2228,7 +2232,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.90'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.91'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{
