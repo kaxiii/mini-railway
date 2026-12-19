@@ -1,3 +1,9 @@
+VERSIÓN 0.90 — DESCUBRIMIENTO AUTOMÁTICO DE MAPAS
+
+El selector descubre archivos .js de localmaps/ y maps/ a través del listado del servidor o de la API pública del repositorio GitHub Pages (rama predeterminada). localmaps corresponde a Cercanías y maps a Larga distancia. Si el servidor no ofrece listado o no hay conexión, se utiliza la última lista descargada o la lista incluida. Los mapas detectados se guardan en la caché tras cargarse. Los archivos deben registrar escenarios en scenarios y pueden declarar region, country y flag; si no indican región se muestran en Otros mapas.
+
+En GitHub Pages, si la rama de publicación es distinta de la predeterminada o el repositorio es privado, el listado automático puede no estar disponible. Para actualizar la lista de respaldo ejecuta python3 tools/update_maps.py antes de publicar; sube todos los archivos modificados. Los archivos de mapas deben ser confiables, ya que el navegador ejecuta su código JavaScript.
+
 VERSIÓN 0.89 — PARTIDAS ABANDONADAS Y NUEVOS MAPAS
 
 Las partidas abandonadas se registran como abandonadas, con puntuación cero, y no actualizan récords ni clasificación. Los récords anteriores no se eliminan. Honolulu (toda Oʻahu) está en Cercanías / Sudeste asiático y Oceanía; Montréal y Cancún, en Cercanías / América. La geografía es esquemática.

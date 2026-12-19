@@ -22,7 +22,7 @@ function travelDuration(a,b){
   return dist(a,b)/((national()?.48:1.2)*.9)+2
 }
 function national(){
-  return ['spain','france','georgia','bahrain','italy'].includes(activeMap)
+  return mapKinds[activeMap] === 'long'
 }
 function lineName(k){
   return escapeText(lines[k]?.name || (national()?'L'+(k+1):'C-'+(k+1)))
@@ -227,7 +227,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.89 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.90 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -1286,11 +1286,19 @@ const mapGroups=[
  ['Sudeste asiático y Oceanía',['jakarta','hanoi','adelaide','auckland','portmoresby','honolulu']],
  ['África',['lagos','cairo','oran','tunis','mombasa']],
  ['América',['cascadia','sanfrancisco','newyork','rio','buenosaires','montreal','cancun']]
-];function closeMapStats(){
+];
+// Las regiones declaradas por mapas nuevos también cuentan en estadísticas.
+for (const [id, scenario] of Object.entries(scenarios)) {
+  if (!scenario.region || mapGroups.some(([, ids]) => ids.includes(id))) continue;
+  let group = mapGroups.find(([label]) => label === scenario.region);
+  if (!group) { group = [scenario.region, []]; mapGroups.push(group); }
+  group[1].push(id);
+}
+function closeMapStats(){
   $('mapStats').hidden=true
 }
 function openMapStats(){
-  const all=Object.entries(scenarios),long=new Set(['spain','france','georgia','bahrain','italy']),total=all.reduce((a,[,v])=>a+v.cities.length,0),used=new Set(mapGroups.flatMap(g=>g[1])),groups=[...mapGroups,['Otros mapas',all.map(([id])=>id).filter(id=>!used.has(id))]];const rows=groups.map(([label,ids],regionIndex)=>{
+  const all=Object.entries(scenarios),long=new Set(Object.keys(mapKinds).filter(id=>mapKinds[id]==='long')),total=all.reduce((a,[,v])=>a+v.cities.length,0),used=new Set(mapGroups.flatMap(g=>g[1])),groups=[...mapGroups,['Otros mapas',all.map(([id])=>id).filter(id=>!used.has(id))]];const rows=groups.map(([label,ids],regionIndex)=>{
     const maps=all.filter(([id])=>ids.includes(id));return {
       label,n:maps.length,stations:maps.reduce((a,[,v])=>a+v.cities.length,0),local:maps.filter(([id])=>!long.has(id)).length
     }
@@ -1637,7 +1645,13 @@ function makeHome(){
 
    if (window.MiniRailwayCloud) refreshPersonalRanks();
  const groups=mapGroups.map(([label,ids])=>[label,[...ids]]);
- const nationalIds=['spain','france','georgia','bahrain','italy'];
+ for (const [id, scenario] of Object.entries(scenarios)) {
+   if (!scenario.region || groups.some(([, ids]) => ids.includes(id))) continue;
+   let group = groups.find(([label]) => label === scenario.region);
+   if (!group) { group = [scenario.region, []]; groups.push(group); }
+   group[1].push(id);
+ }
+ const nationalIds=Object.keys(mapKinds).filter(id=>mapKinds[id]==='long');
  const eligible=Object.entries(scenarios).filter(([id])=>railType==='long'?nationalIds.includes(id):!nationalIds.includes(id));
  const used=new Set(groups.flatMap(g=>g[1]));groups.push(['Otros mapas',eligible.map(([id])=>id).filter(id=>!used.has(id))]);
  const nations={honolulu:['🇺🇸','Estados Unidos'],montreal:['🇨🇦','Canadá'],cancun:['🇲🇽','México'],odesa:['🇺🇦','Ucrania'],mombasa:['🇰🇪','Kenia'],portmoresby:['🇵🇬','Papúa Nueva Guinea'],auckland:['🇳🇿','Nueva Zelanda'],batumi:['🇬🇪','Georgia'],
@@ -1646,7 +1660,7 @@ function makeHome(){
   ;
  const card=([id,v])=>{
 
-      const [flag,country]=nations[id]||['🌐',''];const counts=[0,0,0,0];
+      const [flag,country]=nations[id]||[v.flag||'🌐',v.country||''];const counts=[0,0,0,0];
   v.cities.forEach((p,i)=>counts[i===0||p.hub?3:Math.max(0,Math.min(2,(p.level||1)-1))]++);
   const old=activeMap;activeMap=id;let bg;try{
       bg=geography()
@@ -2214,7 +2228,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.89'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.90'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{
