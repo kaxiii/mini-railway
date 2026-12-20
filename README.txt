@@ -1,3 +1,11 @@
+VERSIÓN 0.96 — INDICADOR DE SATURACIÓN
+
+El aro es más pequeño, con el tiempo en la parte superior y el nombre de la ciudad por encima.
+
+VERSIÓN 0.95 — ACTUALIZACIÓN AUTOMÁTICA
+
+La comprobación de versiones funciona aunque el juego termine de cargar después del evento load.
+
 VERSIÓN 0.94 — RÉCORD Y SATURACIÓN
 
 La cuenta muestra el mapa de la mayor puntuación; el indicador de saturación representa el tiempo restante.

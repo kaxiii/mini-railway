@@ -156,7 +156,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   }
   );
 
-   window.addEventListener('load',async()=>{
+   async function initializeUpdates(){
 
       try{
 
@@ -188,10 +188,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     catch(e){
       console.warn('No se pudo activar la actualización automática:',e)
     }
-
- 
   }
-  );
-
+  // Este archivo puede cargarse después del evento load, tras descubrir mapas.
+  if(document.readyState==='complete')initializeUpdates();
+  else window.addEventListener('load',initializeUpdates,{once:true});
 }
 
