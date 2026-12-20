@@ -1,3 +1,7 @@
+VERSIÓN 0.92 — BORDE DORADO PARA MAPAS GANADOS
+
+Las tarjetas de los mapas ganados muestran un borde dorado cuando el modo Creativo está desbloqueado.
+
 VERSIÓN 0.91 — LARGA DISTANCIA, SÃO LUÍS Y MELBOURNE
 
 En Larga distancia cada tren aporta 200 plazas y cada vagón 200 plazas. Las estaciones aparecen cada 6 horas de juego, un 50 % más que las 4 horas de Cercanías. La espera final tras la última estación conserva 4 horas; la barra y los indicadores se ajustan a cada fase y tipo de red. Cercanías conserva 100 plazas por tren y 120 por vagón. Añadidos São Luís y Melbourne. Se incluyen asimismo los mapas individuales entregados desde la versión 0.90. No se necesita SQL adicional respecto a 0.85.

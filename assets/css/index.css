@@ -4032,3 +4032,10 @@ html.night #home #choices .map-actions .play-map:disabled{
 .result-position[data-rank-length="7"], .result-position[data-rank-length="8"] { font-size: clamp(21px, 4vw, 33px); }
 .result-position:empty { display: none; }
 html.night .result-position { color: #b2ded7; border-color: #83bcb4; }
+
+/* Resalta los mapas ganados en ambas modalidades y temas. */
+#home #choices .map-card.map-card-won,
+html.night #home #choices .map-card.map-card-won {
+  border: 3px solid #c69324 !important;
+  box-shadow: 0 0 0 1px #f4d676, 0 3px 12px #263c4626;
+}
