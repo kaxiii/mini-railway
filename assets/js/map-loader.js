@@ -78,7 +78,7 @@
   async function cacheMaps(files) {
     if (!('caches' in window)) return false;
     try {
-      const cache = await caches.open('mini-railway-v93');
+      const cache = await caches.open('mini-railway-v94');
       const paths = folders.flatMap(folder => files[folder].map(name => './' + folder + '/' + name));
       await Promise.all(paths.map(async path => {
         if (!(await cache.match(path))) {
@@ -101,6 +101,7 @@
       try { await loadScript('./' + folder + '/' + name, { kind: folder === 'maps' ? 'long' : 'local' }); }
       catch (error) { failed.push(folder + '/' + name); console.warn(error.message); }
     })));
+    if (document.body.hasAttribute('data-maps-only')) return;
     if (!scenarios.valencia) throw new Error('No se pudo cargar el mapa inicial de València.');
     if (live && !failed.length && await cacheMaps(files)) saveInventory(files);
     if (failed.length) console.warn('Mapas no disponibles:', failed.join(', '));
@@ -115,7 +116,7 @@
       if (status) status.textContent = `No se pudieron cargar ${failed.length} mapas; comprueba la conexión o la publicación.`;
     }
   }
-  start().catch(error => {
+  window.MiniRailwayMapsReady = start().catch(error => {
     console.error(error);
     const home = document.getElementById('home');
     if (home) {

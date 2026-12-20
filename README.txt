@@ -1,3 +1,7 @@
+VERSIÓN 0.94 — RÉCORD Y SATURACIÓN
+
+La cuenta muestra el mapa de la mayor puntuación; el indicador de saturación representa el tiempo restante.
+
 VERSIÓN 0.93 — EVITAR AUTOINTERSECCIONES EN LAS LÍNEAS
 
 Al ampliar, intercalar o ajustar un tramo, se impide que una línea se cruce o solape consigo misma.

@@ -230,7 +230,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.93 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.94 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -727,7 +727,7 @@ let dynamic=map.querySelector('#mapDynamic');
      · ${
       hub(i)?"Ciudad principal":c.special? (c.special==="airport"?"Aeropuerto · demanda especial":"Puerto · demanda especial"): ["","Demanda baja","Demanda media","Demanda alta"][c.level]
     }
-    </title>${hub(i)?`<rect x="${c.x-r}" y="${c.y-r}" width="${2*r}" height="${2*r}" rx="3" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="3"/>`:`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="${[0,1.8,3,4.5][c.level]}"/>`}${c.special?`<g transform="translate(${c.x-9} ${c.y-9})" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${c.special==="airport"?`<path d="M9 1v15M2 10l7-5 7 5M5 17l4-3 4 3"/>`:`<path d="M2 10l7-3 7 3-3 5H5ZM5 8V4h8v4M9 4V1M1 17q2 2 4 0t4 0t4 0t4 0"/>`}</g><text x="${c.x+16}" y="${c.y-10}" font-size="10" fill="${passengerColor(c.q.length)}" font-weight="bold">${c.q.length}</text>`:`<text x="${c.x}" y="${c.y+3}" text-anchor="middle" font-size="9" fill="white" font-weight="bold">${c.q.length}</text>`}<text x="${c.x}" y="${c.y+r+12}" text-anchor="middle" font-size="11" font-weight="bold" fill="#233b3d">${c.name}</text>${showOverload?`<circle data-overload-ring="${i}" cx="${c.x}" cy="${c.y}" r="42" fill="none" stroke="#d83c38" stroke-width="4" opacity=".95" pointer-events="none"/><text data-overload-label="${i}" x="${c.x}" y="${c.y-28}" text-anchor="middle" font-size="15" font-weight="bold" fill="#d83c38" stroke="#fffefa" stroke-width="3" paint-order="stroke" pointer-events="none">${Math.max(0,Math.ceil((23000-ot)/1000))} s</text>`:''}</g>`
+    </title>${hub(i)?`<rect x="${c.x-r}" y="${c.y-r}" width="${2*r}" height="${2*r}" rx="3" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="3"/>`:`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="${[0,1.8,3,4.5][c.level]}"/>`}${c.special?`<g transform="translate(${c.x-9} ${c.y-9})" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${c.special==="airport"?`<path d="M9 1v15M2 10l7-5 7 5M5 17l4-3 4 3"/>`:`<path d="M2 10l7-3 7 3-3 5H5ZM5 8V4h8v4M9 4V1M1 17q2 2 4 0t4 0t4 0t4 0"/>`}</g><text x="${c.x+16}" y="${c.y-10}" font-size="10" fill="${passengerColor(c.q.length)}" font-weight="bold">${c.q.length}</text>`:`<text x="${c.x}" y="${c.y+3}" text-anchor="middle" font-size="9" fill="white" font-weight="bold">${c.q.length}</text>`}<text x="${c.x}" y="${c.y+r+12}" text-anchor="middle" font-size="11" font-weight="bold" fill="#233b3d">${c.name}</text>${showOverload?`<circle cx="${c.x}" cy="${c.y}" r="42" fill="none" stroke="#f1c84b" stroke-width="8" pointer-events="none"/><circle data-overload-ring="${i}" cx="${c.x}" cy="${c.y}" r="42" fill="none" stroke="#7c1734" stroke-width="8" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${100-Math.max(0,Math.min(1,(ot-3000)/20000))*100}" transform="rotate(-90 ${c.x} ${c.y})" pointer-events="none"/><text data-overload-label="${i}" x="${c.x}" y="${c.y-28}" text-anchor="middle" font-size="15" font-weight="bold" fill="#d83c38" stroke="#fffefa" stroke-width="3" paint-order="stroke" pointer-events="none">${Math.max(0,Math.ceil((23000-ot)/1000))} s</text>`:''}</g>`
   }
   );;dynamic.innerHTML=s+`<path id="preview" fill="none" stroke="#526b80" stroke-width="${railWidth()*railScale()}" opacity="0.58" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`; drawPreview();$('lineCount').textContent=national()?String(lines.length):lines.length+' / 7';$('lines').innerHTML=lines.map((l,k)=>`<div class="line"><button class="${selected===k?'active':''}" onclick="selected=${k};render()" style="border-left:6px solid ${lineColor(k)}">${lineName(k)}</button> ${l.trains.length} tren(es)<br><div class="linegraph" style="--route:${lineColor(k)}">${routeStops(l,k)}</div></div>`).join('');$('stats').innerHTML=stats();$('legend').hidden=!heat;sizeSymbols();updateLinePanel()
 }
@@ -1757,6 +1757,8 @@ function paintOverload(){
         if(t<3000||!available(i))continue;
     const label=map.querySelector('[data-overload-label="'+i+'"]');
     if(label)label.textContent=Math.max(0,Math.ceil((23000-t)/1000))+' s';
+    const ring=map.querySelector('[data-overload-ring="'+i+'"]');
+    if(ring)ring.setAttribute('stroke-dashoffset',String(100-Math.max(0,Math.min(1,(t-3000)/20000))*100));
   
   }
 
@@ -2269,7 +2271,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.93'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.94'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{

@@ -17,7 +17,7 @@ const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
 ), $=id=>document.getElementById(id);
 let user;
 
-const metric=(label,value)=>{
+const metric=(label,value,detail)=>{
   const box=document.createElement('div');
   box.className='metric';
   const span=document.createElement('span');
@@ -26,6 +26,12 @@ const metric=(label,value)=>{
   const strong=document.createElement('strong');
   strong.textContent=Number(value).toLocaleString('es-ES');
   box.append(span,strong);
+  if(detail){
+    const description=document.createElement('span');
+    description.className='metric-detail';
+    description.textContent=detail;
+    box.append(description);
+  }
   return box
 }
 ;
@@ -56,14 +62,22 @@ async function load(){
       const {
         data:page,error:e
       }
-      =await db.from('game_sessions').select('id,outcome,passengers_transported,delayed_passengers,duration_seconds').eq('user_id',user.id).order('id').range(from,from+999);
+      =await db.from('game_sessions').select('id,map_id,outcome,passengers_transported,delayed_passengers,duration_seconds').eq('user_id',user.id).order('id').range(from,from+999);
       if(e)throw e;
       rows.push(...page);
       if(page.length<1000)break;
       from+=page.length
     }
-    const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',Math.max(0,...rows.filter(r=>r.outcome!=='abandoned').map(r=>Number(r.passengers_transported)||0))],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
-    $('stats').replaceChildren(...values.map(([k,v])=>metric(k,v)));
+    const best=rows.filter(r=>r.outcome!=='abandoned'&&Number(r.passengers_transported)>0)
+      .reduce((current,row)=>!current||Number(row.passengers_transported)>Number(current.passengers_transported)?row:current,null);
+    const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',best?Number(best.passengers_transported):0],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
+    const bestMetric=metric('Mayor puntuación',best?Number(best.passengers_transported):0,best?'Cargando mapa…':'Sin puntuación registrada');
+    $('stats').replaceChildren(...values.map(([k,v])=>k==='Mayor puntuación'?bestMetric:metric(k,v)));
+    if(best){
+      await window.MiniRailwayMapsReady;
+      const mapName=typeof scenarios!=='undefined'&&scenarios[best.map_id]?.name;
+      bestMetric.querySelector('.metric-detail').textContent=mapName||'Mapa no disponible';
+    }
     try {
       const { data: ranks, error: rankError } = await db.rpc('get_my_map_ranks');
       if (rankError) throw rankError;
