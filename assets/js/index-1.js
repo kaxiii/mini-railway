@@ -230,7 +230,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.92 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.93 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -301,6 +301,8 @@ function insertStop(k,j,id){
   if(!available(id))return;
   let l=lines[k];
   if(l.stops.includes(id))return note('La estación ya pertenece a esta línea.');
+  let proposed=l.stops.slice();proposed.splice(j+1,0,id);
+  if(lineCrossesItself({...l,stops:proposed}))return note('Esta línea no puede cruzarse consigo misma.');
   let a=l.stops[j],b=l.stops[j+1],cost=Math.max(0,Math.round((dist(a,id)+dist(id,b)-dist(a,b))*750));
   if(cost>money)return note('Presupuesto insuficiente.');
   rememberAction();
@@ -338,6 +340,8 @@ function add(i,side="end",k=selected){
   if(!l)return note('Primero crea una línea.');
   if(circular(l))return note("Tira del extremo hacia atrás para abrir el circuito antes de ampliarlo.");
   if(l.stops.includes(i)&&!(l.stops.length>=3&&i===(side==="start"?l.stops.at(-1):l.stops[0])))return trimLine(l,i,side);
+  let proposed=side==='start'?[i,...l.stops]:[...l.stops,i];
+  if(lineCrossesItself({...l,stops:proposed}))return note('Esta línea no puede cruzarse consigo misma.');
   let cost=l.stops.length?Math.round(dist(side==="start"?l.stops[0]:l.stops.at(-1),i)*750):0;
   if(cost>money)return note('No hay presupuesto para este tramo.');
   history.push({
@@ -760,6 +764,36 @@ function lineGeometry(l){
   }
   return states.sort((a,b)=>a.cost-b.cost)[0]?.paths||[]
 }
+// Only adjacent pieces may touch, and only at their common station or bend.
+function segmentsIntersect(a,b,c,d){
+  const eps=1e-7;
+  const cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const between=(p,q,r)=>Math.abs(cross(p,q,r))<eps&&r[0]>=Math.min(p[0],q[0])-eps&&r[0]<=Math.max(p[0],q[0])+eps&&r[1]>=Math.min(p[1],q[1])-eps&&r[1]<=Math.max(p[1],q[1])+eps;
+  const x=cross(a,b,c),y=cross(a,b,d),z=cross(c,d,a),w=cross(c,d,b);
+  return ((x>eps&&y< -eps)||(x< -eps&&y>eps))&&((z>eps&&w< -eps)||(z< -eps&&w>eps))||between(a,b,c)||between(a,b,d)||between(c,d,a)||between(c,d,b);
+}
+function lineCrossesItself(line){
+  const paths=lineGeometry(line),pieces=[];
+  for(const path of paths)for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i];
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-7)pieces.push([a,b]);
+  }
+  const closed=line.stops.length>3&&line.stops[0]===line.stops.at(-1);
+  for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
+    const [a,b]=pieces[i],[c,d]=pieces[j];
+    if(!segmentsIntersect(a,b,c,d))continue;
+    const adjacent=j===i+1, closing=closed&&i===0&&j===pieces.length-1;
+    if(adjacent||closing){
+      // A shared endpoint is allowed, but retracing or overlapping is not.
+      const p=adjacent?b:a, u=adjacent?a:b, v=adjacent?d:c;
+      const cross=(u[0]-p[0])*(v[1]-p[1])-(u[1]-p[1])*(v[0]-p[0]);
+      const dot=(u[0]-p[0])*(v[0]-p[0])+(u[1]-p[1])*(v[1]-p[1]);
+      if(Math.abs(cross)>1e-7||dot<=0)continue;
+    }
+    return true;
+  }
+  return false;
+}
 function geometry(a,b,k){
   let l=lines[k];if(l){
     let i=l.stops.indexOf(cities.indexOf(a)),j=l.stops.indexOf(cities.indexOf(b));if(i>=0&&j>=0&&Math.abs(i-j)===1){
@@ -954,7 +988,10 @@ map.addEventListener('pointerup',e=>{
   let click=stationDown;stationDown=null;if(segmentDrag){
     let g=segmentDrag;segmentDrag=null;let b=nearest(coords(e));if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>6){
       let pts=snapSegment(g,e),l=lines[g.k];if(pts){
-        rememberAction();let a=l.stops[g.j],b=l.stops[g.j+1];l.align??={
+        let a=l.stops[g.j],b=l.stops[g.j+1];
+        let proposedAlign={...l.align,[a+":"+b]:pts,[b+":"+a]:pts.slice().reverse()};
+        if(lineCrossesItself({...l,align:proposedAlign})){note('Esta línea no puede cruzarse consigo misma.');return;}
+        rememberAction();l.align??={
         }
         ;l.align[a+":"+b]=pts;l.align[b+":"+a]=pts.slice().reverse();render()
       }
@@ -2232,7 +2269,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.92'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.93'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{

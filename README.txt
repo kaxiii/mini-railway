@@ -1,3 +1,7 @@
+VERSIÓN 0.93 — EVITAR AUTOINTERSECCIONES EN LAS LÍNEAS
+
+Al ampliar, intercalar o ajustar un tramo, se impide que una línea se cruce o solape consigo misma.
+
 VERSIÓN 0.92 — BORDE DORADO PARA MAPAS GANADOS
 
 Las tarjetas de los mapas ganados muestran un borde dorado cuando el modo Creativo está desbloqueado.

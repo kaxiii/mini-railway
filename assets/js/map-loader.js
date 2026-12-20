@@ -78,7 +78,7 @@
   async function cacheMaps(files) {
     if (!('caches' in window)) return false;
     try {
-      const cache = await caches.open('mini-railway-v92');
+      const cache = await caches.open('mini-railway-v93');
       const paths = folders.flatMap(folder => files[folder].map(name => './' + folder + '/' + name));
       await Promise.all(paths.map(async path => {
         if (!(await cache.match(path))) {

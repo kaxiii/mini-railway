@@ -37,6 +37,7 @@ window.BUNDLED_MAP_FILES = {
     "mombasa.js",
     "montreal.js",
     "mumbai.js",
+    "nairobi.js",
     "naples.js",
     "newyork.js",
     "odesa.js",
