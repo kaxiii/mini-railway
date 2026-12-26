@@ -239,7 +239,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.98 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 1.00 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -1393,8 +1393,7 @@ function play(id){
   if(!scenarios[id])return;if(creative&&!mapWon(id)){
     alert('Para jugar este mapa en modo Creativo, gánalo primero en modo Clásico.');return
   }
-  const starGame=++starGameToken;snapshotStarAverage(id);gameStarFinalized=false;
-  refreshStarAverages().then(()=>{if(starGame===starGameToken&&!gameStarFinalized)snapshotStarAverage(id)});
+  refreshStarAverages();
   overload.clear();defeated=false;$("defeatModal").hidden=true;reveal=null;if(!scenarios[id])return;clearWater(id);stopFollow();closeStation();closeHelp();closeNetwork();$('pauseMenu').hidden=true;segmentDrag=null;edgePointer=null;map.style.cursor='';map.replaceChildren();history=[];activeMap=id;networkKey="";motionCache.clear();let v=scenarios[id];cities=JSON.parse(JSON.stringify(v.cities));lines=[];selected=-1;routeCache.clear();routeGraphCache=null;routeNetworkKey='';networkKey='';money=creative?Infinity:300000;finance={
     income:0,expense:0,points:[{
       time:360,income:0,expense:0
@@ -1459,24 +1458,28 @@ const PROFILE_KEY='miniRailway.recordProfile.v1';
 const STAR_AVERAGES_KEY='miniRailway.starAverages.v1';
 let starAverages={},starAverageState='unavailable',starRequest=0,starGameToken=0,gameStarFinalized=false,gameStarAverage=15000,gameStarAverageSource='referencia provisional';
 try { starAverages=JSON.parse(localStorage.getItem(STAR_AVERAGES_KEY)||'{}')||{}; } catch {}
-function starKey(id){return recordProfile?'miniRailway.profileStars.'+recordProfile+'.'+id:'miniRailway.stars.'+id;}
-function mapStars(id){try{return Math.min(3,Math.max(0,Number(localStorage.getItem(starKey(id)))||0))}catch{return 0}}
+function mapStars(id){return starsForScore(mapRecord(id),starAverage(id))}
 function getStars(){return Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapStars(id)]))}
-function mergeStars(records){
-  if(!records||typeof records!=='object')return;
-  for(const [id,value] of Object.entries(records)){
-    const n=Number(value);
-    if(Object.hasOwn(scenarios,id)&&Number.isInteger(n)&&n>=0&&n<=3&&n>mapStars(id)){
-      try{localStorage.setItem(starKey(id),String(n))}catch{}
-    }
-  }
-  if(homeOpen&&homeStep===2)makeHome();
+function paintStars(){
+  document.querySelectorAll('[data-map-stars]').forEach(node=>{
+    const n=mapStars(node.dataset.mapStars);
+    node.innerHTML=starsMarkup(n);node.setAttribute('aria-label',n+' de 3 estrellas');node.title=n+' de 3 estrellas';
+  });
+  document.querySelectorAll('[data-result-stars]').forEach(node=>{
+    const id=node.dataset.resultStars,n=mapStars(id);
+    node.textContent=starsLabel(n);node.setAttribute('aria-label',n+' de 3 estrellas');
+  });
+  document.querySelectorAll('[data-result-average]').forEach(node=>{
+    const id=node.dataset.resultAverage;
+    node.textContent='Media actual: '+Math.round(starAverage(id)).toLocaleString('es-ES')+' · '+(starAverageState==='ready'?(Object.hasOwn(starAverages,id)?'media mundial':'sin partidas anteriores'):(Object.hasOwn(starAverages,id)?'última media guardada':'referencia provisional'));
+  });
 }
 function starsForScore(score,average){
   if(!Number.isFinite(score)||score<=0||!Number.isFinite(average)||average<0)return 0;
   return score*5>=average*9?3:score*10>=average*11?2:score*5>=average*4?1:0;
 }
 function starsLabel(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+function starsMarkup(n){return Array.from({length:3},(_,i)=>'<span aria-hidden="true">'+(i<n?'★':'☆')+'</span>').join('')}
 function starAverage(id){const n=Number(starAverages[id]);return Object.hasOwn(starAverages,id)&&Number.isFinite(n)&&n>=0?n:15000}
 async function refreshStarAverages(){
   const request=++starRequest;
@@ -1487,6 +1490,7 @@ async function refreshStarAverages(){
     const next={};for(const row of rows){let n=Number(row.average_score);if(typeof row.map_id==='string'&&Number.isFinite(n)&&n>=0)next[row.map_id]=n}
     starAverages=next;starAverageState='ready';
     try{localStorage.setItem(STAR_AVERAGES_KEY,JSON.stringify(next))}catch{}
+    paintStars();
   }catch(e){if(request===starRequest)starAverageState='unavailable'}
 }
 function snapshotStarAverage(id){
@@ -1537,7 +1541,7 @@ function switchRecordProfile(next){
 
    if(!next||next===recordProfile)return;
  const legacy=!recordProfile;
- const previous=Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]));const previousWins=victories();const previousStars=getStars();
+ const previous=Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]));const previousWins=victories();
  recordFile=null;refreshRecordLink();
  for(const id of Object.keys(jsonRecords))delete jsonRecords[id];jsonWins.clear();
  recordProfile=next;
@@ -1557,7 +1561,7 @@ function switchRecordProfile(next){
     }
   }
 
-   if(legacy){for(const id of previousWins)markVictory(id);mergeStars(previousStars)}
+   if(legacy)for(const id of previousWins)markVictory(id);
  if(homeOpen&&homeStep===2)makeHome()
 }
 
@@ -1570,7 +1574,7 @@ function mapRecord(id){
   return n
 }
 function mergeRecords(data){
-  if(data?.stars)mergeStars(data.stars);if(Array.isArray(data?.wins))for(const id of data.wins)if(typeof id==='string')markVictory(id);for(let id of Object.keys(scenarios)){
+  if(Array.isArray(data?.wins))for(const id of data.wins)if(typeof id==='string')markVictory(id);for(let id of Object.keys(scenarios)){
     let n=data?.records?.[id];if(Number.isSafeInteger(n)&&n>=0){
       jsonRecords[id]=Math.max(mapRecord(id),n);try{
         localStorage.setItem(recordKey(id),String(jsonRecords[id]))
@@ -1583,7 +1587,7 @@ function mergeRecords(data){
 }
 function recordJSON(){
   return JSON.stringify({
-    version:1,wins:victories(),stars:getStars(),records:Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]))
+    version:1,wins:victories(),records:Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]))
   }
   ,null,2)
 }
@@ -1682,13 +1686,13 @@ async function saveRecords(){
 
 let personalRanks = {
 }
-, ranksState = 'pending', rankRequest = 0;
+, ranksState = 'pending', rankRequest = 0, rankAccount;
 function rankLabel(id) {
 
    const score=mapRecord(id), rank=personalRanks[id];
  if (!score) return '';
+ if (rank?.position > 0 && rank.passengers === score) return `${rank.position}º`;
  if (!rank?.position || rank.position < 1) return ranksState === 'pending' ? '…' : '—';
- if (rank && rank.passengers === score) return `${rank.position}º`;
  return ranksState === 'pending' ? '…' : '—';
 }
 
@@ -1707,7 +1711,7 @@ function paintRanks() {
 async function refreshPersonalRanks() {
 
    const request=++rankRequest, cloud=window.MiniRailwayCloud;
- ranksState='pending'; paintRanks();
+ paintRanks();
  try {
 
       if (!cloud?.getPersonalRanks) throw new Error('Sin sincronización');
@@ -1721,33 +1725,29 @@ async function refreshPersonalRanks() {
  
   }
    catch(error) {
-    if(request!==rankRequest)return;personalRanks={
-    }
-    ;ranksState='unavailable';console.warn('Puesto personal:',error.message);
+    if(request!==rankRequest)return;ranksState='unavailable';console.warn('Puesto personal:',error.message);
   }
 
    paintRanks();
 }
 
-window.addEventListener('mr:records-synced',refreshPersonalRanks);
+window.addEventListener('mr:records-synced',()=>{refreshPersonalRanks();refreshStarAverages()});
+window.addEventListener('mr:score-averages-changed',refreshStarAverages);
+setInterval(()=>{if(document.visibilityState==='visible')refreshStarAverages()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshStarAverages()});
 window.addEventListener('online',refreshStarAverages);
 window.addEventListener('mr:cloud-ready',refreshStarAverages);
-window.addEventListener('mr:account-changed',()=>{
+window.addEventListener('mr:account-changed',event=>{
+  const account=event.detail?.user?.id||null;
+  if(rankAccount===account)return;
+  rankAccount=account;
+  rankRequest++;ranksState='pending';
   personalRanks={
   }
   ;refreshPersonalRanks()
 }
 );
 function finishScore(target){
-  gameStarFinalized=true;
-  let earned=0;
-  if(!creative){
-    earned=starsForScore(served,gameStarAverage);
-    if(earned>mapStars(activeMap)){
-      mergeStars({[activeMap]:earned});saveRecords();
-      window.MiniRailwayCloud?.syncStars?.().catch(console.warn);
-    }
-  }
   const unlockedCreative=!creative&&target==='victoryScore'&&markVictory(activeMap);let old=mapRecord(activeMap),best=creative?old:Math.max(old,served);if(!creative&&best>old){
     jsonRecords[activeMap]=best;try{
       localStorage.setItem(recordKey(activeMap),String(best))
@@ -1756,12 +1756,12 @@ function finishScore(target){
     }
     saveRecords()
   }
-  else if(unlockedCreative)saveRecords();$(target).innerHTML=`<span class="scoreLabel">Pasajeros transportados</span><span class="result-score"><span class="result-position" title="Posición mundial del récord" ${creative?'':`data-result-rank="${activeMap}"`}>${creative?'':rankLabel(activeMap)}</span><strong class="scoreNumber">${served.toLocaleString('es-ES')}</strong></span><span class="scoreLabel">🏆 Récord: ${best.toLocaleString('es-ES')}${!creative&&served>old?' · ¡Nuevo récord!':''}</span>${creative?'':`<div class="result-stars" aria-label="${earned} de 3 estrellas en esta partida">${starsLabel(earned)}</div><span class="scoreLabel">Media de referencia: ${Math.round(gameStarAverage).toLocaleString('es-ES')} · ${gameStarAverageSource} · Mejor: ${mapStars(activeMap)}/3</span>`}`;if(target==='victoryScore')$('creativeUnlocked').hidden=creative;window.dispatchEvent(new CustomEvent('mr:game-end',{
+  else if(unlockedCreative)saveRecords();$(target).innerHTML=`<span class="scoreLabel">Pasajeros transportados</span><span class="result-score"><span class="result-position" title="Posición mundial del récord" ${creative?'':`data-result-rank="${activeMap}"`}>${creative?'':rankLabel(activeMap)}</span><strong class="scoreNumber">${served.toLocaleString('es-ES')}</strong></span><span class="scoreLabel">🏆 Récord: ${best.toLocaleString('es-ES')}${!creative&&served>old?' · ¡Nuevo récord!':''}</span>${creative?'':`<div class="result-stars" data-result-stars="${activeMap}" aria-label="${mapStars(activeMap)} de 3 estrellas">${starsLabel(mapStars(activeMap))}</div><span class="scoreLabel" data-result-average="${activeMap}"></span>`}`;if(target==='victoryScore')$('creativeUnlocked').hidden=creative;window.dispatchEvent(new CustomEvent('mr:game-end',{
     detail:{
       outcome:target==='victoryScore'?'victory':'defeat'
     }
   }
-  ));if(!creative)refreshPersonalRanks()
+  ));if(!creative){paintStars();refreshPersonalRanks()}
 }
 function flipMapCard(button){
 
@@ -1822,7 +1822,7 @@ function scrollRegion(button,direction){
 
 function makeHome(){
 
-   if (window.MiniRailwayCloud) refreshPersonalRanks();
+   if (window.MiniRailwayCloud){refreshPersonalRanks();refreshStarAverages()}
  const groups=mapGroups.map(([label,ids])=>[label,[...ids]]);
  for (const [id, scenario] of Object.entries(scenarios)) {
    if (!scenario.region || groups.some(([, ids]) => ids.includes(id))) continue;
@@ -1852,7 +1852,7 @@ function makeHome(){
   const preview=v.cities.slice(1).filter((_,i)=>i%5===0).map((p,i)=>`<path d="${rounded(geometry(c,p),10)}" fill="none" stroke="${lineColor(i%7)}" stroke-width="9"/>`).join('')+v.cities.map((p,i)=>i&&!p.hub?`<circle cx="${p.x}" cy="${p.y}" r="10" fill="white" stroke="#263c46" stroke-width="4"/>`:`<rect x="${p.x-18}" y="${p.y-18}" width="36" height="36" fill="white" stroke="#263c46" stroke-width="5"/>`).join('');
   return `<article class="map-card${won?' map-card-won':''}" aria-label="${title}${won?' · Mapa desbloqueado en Creativo':''}">
    <div class="map-front"><div class="map-preview"><svg viewBox="${bounds}" aria-hidden="true">${bg}${preview}</svg></div><div class="map-ribbon"><h3 title="${title} · ${escapeText(country)}"><span aria-hidden="true">${flag}</span> ${title}</h3></div>
-   <div class="map-bottom"><div class="map-record"><span class="map-position" title="Posición mundial del récord" data-map-rank="${id}">${rankLabel(id)}</span><div class="map-score"><strong>${record}</strong><span>Récord</span><span class="map-stars" role="img" aria-label="${mapStars(id)} de 3 estrellas" title="${mapStars(id)} de 3 estrellas">${starsLabel(mapStars(id))}</span></div></div>${locked?'<span class="unlock-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Ver tipos de ciudades de ${title}">ⓘ</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div></div>
+   <div class="map-bottom"><div class="map-record"><span class="map-position" title="Posición mundial del récord" data-map-rank="${id}">${rankLabel(id)}</span><div class="map-score"><strong>${record}</strong><span>Récord</span></div></div><span class="map-stars" data-map-stars="${id}" role="img" aria-label="${mapStars(id)} de 3 estrellas" title="${mapStars(id)} de 3 estrellas">${starsMarkup(mapStars(id))}</span>${locked?'<span class="unlock-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Ver tipos de ciudades de ${title}">ⓘ</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div></div>
    <div class="map-back" hidden><div class="map-ribbon"><h3><span aria-hidden="true">${flag}</span> ${title}</h3></div><div class="map-counts"><strong>${v.cities.length} estaciones</strong>${[3,2,1,0].map(n=>`<div><span><i class="stationSample tier${n}"></i>${['Pequeñas','Medias','Grandes','Principales'][n]}</span><b>${counts[n]}</b></div>`).join('')}</div>${locked?'<span class="unlock-hint back-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions map-back-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Volver al mapa de ${title}">↶</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div>
   </article>`;
  
@@ -2414,11 +2414,11 @@ fetch('data/mini_railway_scores.json').then(r=>{
 }
 );
 window.MiniRailwayBridge={
-    switchRecordProfile,mergeVictories,getVictories:victories,mergeStars,getStars,refreshStarAverages,mergeCloudRecords:records=>mergeRecords({
+    switchRecordProfile,mergeVictories,getVictories:victories,getStars,refreshStarAverages,mergeCloudRecords:records=>mergeRecords({
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.98'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'1.00'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{

@@ -4051,3 +4051,33 @@ html.night #home #choices .map-card.map-card-won {
 #home .map-score .map-stars{color:#b77906;font-size:17px;font-weight:800;letter-spacing:2px;white-space:nowrap;line-height:1.05}
 .result-stars{color:#c38918;font-size:30px;line-height:1.2;letter-spacing:4px;text-align:center}
 html.night #home .map-score .map-stars{color:#f3c35a}
+/* La fila de estrellas ocupa todo el ancho sin desplazar el contenido de la tarjeta. */
+#home .map-bottom > .map-stars {
+  display:flex;
+  width:100%;
+  justify-content:space-evenly;
+  align-items:center;
+  color:#b77906;
+  font-size:31px;
+  font-weight:800;
+  line-height:1;
+}
+html.night #home .map-bottom > .map-stars {color:#f3c35a}
+/* Mantener el mismo grosor de borde evita cambiar la posición interior del mapa. */
+#home #choices .map-card.map-card-won,
+html.night #home #choices .map-card.map-card-won {
+  border:1px solid #c69324 !important;
+  box-shadow:inset 0 0 0 2px #c69324, 0 0 0 1px #f4d676, 0 3px 12px #263c4626;
+}
+/* Selector de idioma junto a la cuenta. */
+#languagePicker{position:relative;flex:none}
+#home #languageButton{padding:8px 11px;min-width:45px;font-size:22px;line-height:1}
+#languageMenu[hidden]{display:none}
+#languageMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:155px;padding:5px;background:#fffefa;border:1px solid #d5ded6;border-radius:12px;box-shadow:0 10px 24px #263c4633}
+#home #languageMenu button{display:flex;width:100%;align-items:center;gap:9px;padding:9px 10px;text-align:left;border:0;border-radius:8px;background:transparent;color:#263c46;font-size:13px}
+#home #languageMenu button:hover,#home #languageMenu button[aria-checked="true"]{background:#e8f0e9}
+#languageMenu button span{font-size:19px;line-height:1}
+html.night #languageMenu{background:#263c46;border-color:#536b6a}
+html.night #home #languageMenu button{color:#fff}
+html.night #home #languageMenu button:hover,html.night #home #languageMenu button[aria-checked="true"]{background:#40585b}
+@media(max-width:600px){#home #languageButton{min-width:40px;padding:8px;font-size:20px}}

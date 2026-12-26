@@ -60,6 +60,57 @@ function renderGamesChart(rows){
   root.append(chart,legend);
 }
 
+const STAR_AVERAGES_KEY='miniRailway.starAverages.v1';
+let profileStarMetric=null,profileStarScores={},profileStarTimer=null,profileStarRefresh=0;
+function profileStarsForScore(score,average){
+  if(!Number.isFinite(score)||score<=0||!Number.isFinite(average)||average<0)return 0;
+  return score*5>=average*9?3:score*10>=average*11?2:score*5>=average*4?1:0;
+}
+async function updateProfileStars(allowCloud){
+  const request=++profileStarRefresh;
+  await window.MiniRailwayMapsReady;
+  let averages={};
+  try{averages=JSON.parse(localStorage.getItem(STAR_AVERAGES_KEY)||'{}')||{}}catch{}
+  let detail='Última media disponible';
+  try{
+    const {data,error}=await db.rpc('get_map_score_averages');
+    if(error)throw error;
+    if(request!==profileStarRefresh)return;
+    averages={};
+    for(const row of data||[]){const n=Number(row.average_score);if(typeof row.map_id==='string'&&Number.isFinite(n)&&n>=0)averages[row.map_id]=n}
+    try{localStorage.setItem(STAR_AVERAGES_KEY,JSON.stringify(averages))}catch{}
+    detail='Según la media mundial actual';
+  }catch{detail='Sin conexión: última media guardada o referencia provisional'}
+  const scores={};
+  for(const id of Object.keys(scenarios)){
+    try{scores[id]=Math.max(0,Number(localStorage.getItem('miniRailway.profileRecord.'+user.id+'.'+id))||0)}catch{}
+  }
+  if(allowCloud){
+    try{
+      const {data,error}=await db.from('map_records').select('map_id,passengers').eq('user_id',user.id).eq('mode','classic');
+      if(error)throw error;
+      if(request!==profileStarRefresh)return;
+      for(const row of data||[])if(Object.hasOwn(scenarios,row.map_id))scores[row.map_id]=Math.max(scores[row.map_id]||0,Number(row.passengers)||0);
+      profileStarScores=scores;
+    }catch{for(const [id,n] of Object.entries(profileStarScores))scores[id]=Math.max(scores[id]||0,n);detail+=' · Récords guardados'}
+  }
+  if(request!==profileStarRefresh)return;
+  let total=0;
+  for(const [id,score] of Object.entries(scores)){
+    const n=Number(averages[id]);
+    total+=profileStarsForScore(score,Object.hasOwn(averages,id)&&Number.isFinite(n)&&n>=0?n:15000);
+  }
+  if(!profileStarMetric){profileStarMetric=metric('Estrellas actuales',total,detail);$('stats').append(profileStarMetric)}
+  else{profileStarMetric.querySelector('strong').textContent=total.toLocaleString('es-ES');profileStarMetric.querySelector('.metric-detail').textContent=detail}
+}
+function startProfileStars(allowCloud){
+  if(profileStarTimer)clearInterval(profileStarTimer);
+  updateProfileStars(allowCloud).catch(console.warn);
+  profileStarTimer=setInterval(()=>{if(document.visibilityState==='visible')updateProfileStars(allowCloud).catch(console.warn)},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updateProfileStars(allowCloud).catch(console.warn)});
+  window.addEventListener('online',()=>updateProfileStars(allowCloud).catch(console.warn));
+}
+
 async function load(){
   try{
     const {
@@ -78,12 +129,7 @@ async function load(){
     $('name').textContent=user.user_metadata?.full_name||user.user_metadata?.name||'No disponible';
     $('gameName').value=user.user_metadata?.game_name||'';
     if(localStorage.getItem('miniRailway.cloudConsent.v1')==='no'){
-      await window.MiniRailwayMapsReady;
-      let totalStars=0;
-      for(const id of Object.keys(scenarios)){
-        try{totalStars+=Math.min(3,Math.max(0,Number(localStorage.getItem('miniRailway.profileStars.'+user.id+'.'+id))||0))}catch{}
-      }
-      $('stats').replaceChildren(metric('Estrellas conseguidas',totalStars,'Guardadas en este dispositivo'));
+      startProfileStars(false);
       $('statsStatus').textContent='La sincronización está desactivada. Actívala en Privacidad para consultar y registrar estadísticas.';
       return
     }
@@ -104,18 +150,7 @@ async function load(){
     const values=[['Mayor puntuación',best?Number(best.passengers_transported):0],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
     const bestMetric=metric('Mayor puntuación',best?Number(best.passengers_transported):0,best?'Cargando mapa…':'Sin puntuación registrada');
     $('stats').replaceChildren(...values.map(([k,v])=>k==='Mayor puntuación'?bestMetric:metric(k,v)));
-    await window.MiniRailwayMapsReady;
-    const localStars={};
-    for(const id of Object.keys(scenarios)){
-      try{localStars[id]=Math.min(3,Math.max(0,Number(localStorage.getItem('miniRailway.profileStars.'+user.id+'.'+id))||0))}catch{}
-    }
-    let starDetail='Mejor resultado de cada mapa';
-    try{
-      const {data:starRows,error:starError}=await db.rpc('get_my_map_stars');
-      if(starError)throw starError;
-      for(const row of starRows||[])if(Object.hasOwn(scenarios,row.map_id))localStars[row.map_id]=Math.max(localStars[row.map_id]||0,Number(row.stars)||0);
-    }catch(error){starDetail='Solo estrellas guardadas en este dispositivo; sincronización no disponible'}
-    $('stats').append(metric('Estrellas conseguidas',Object.values(localStars).reduce((a,b)=>a+b,0),starDetail));
+    startProfileStars(true);
     if(best){
       await window.MiniRailwayMapsReady;
       const mapName=typeof scenarios!=='undefined'&&scenarios[best.map_id]?.name;

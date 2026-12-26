@@ -1,3 +1,13 @@
+VERSIÓN 1.00 — IDIOMAS
+
+Selector de idioma con banderas junto a Mi cuenta: español, inglés y chino simplificado. La elección se guarda en el navegador y se aplica al juego, perfil, clasificación y administración. La traducción funciona sin servicios de traducción externos; se conserva el nombre original de ciudades, mapas y jugadores. Algunos mensajes dinámicos poco frecuentes y el texto geográfico del mapa pueden permanecer en español. Se actualiza la caché PWA a v100. No requiere SQL adicional respecto a 0.99.
+
+VERSIÓN 0.99 — ESTRELLAS DINÁMICAS Y TARJETAS
+
+Las estrellas de cada mapa y del perfil se calculan continuamente comparando el récord clásico con la media mundial actual. Los umbrales siguen siendo 80 %, 110 % y 180 %. Pueden subir o bajar cuando cambian las medias; también se aplican a récords antiguos. Se actualizan al abrir mapas, tras sincronizar partidas, al recuperar conexión y cada 60 segundos mientras la pantalla está visible. Sin conexión se usa la última media guardada; si no existe, la referencia provisional de 15.000 puntos.
+
+La fila de estrellas ocupa el ancho de la tarjeta, el borde dorado mantiene el mismo grosor que los demás bordes y se conserva la posición mundial visible durante su actualización. No requiere SQL adicional respecto a 0.98: si no se instaló, sigue siendo necesaria la función get_map_score_averages de docs/sql/stars_v098.sql. La tabla histórica de estrellas de 0.98 ya no se usa y no se modifica ni elimina.
+
 VERSIÓN 0.98 — ESTRELLAS, PERFIL Y AVISO DE SATURACIÓN
 
 IMPORTANTE: ejecuta docs/sql/stars_v098.sql en Supabase SQL Editor y publica todos los archivos. Crea una función pública de medias agregadas y un registro privado de estrellas por cuenta. Sin esta migración no se consultan las medias mundiales ni se sincronizan las estrellas entre dispositivos.

@@ -1,3 +1,7 @@
+## Versión 0.99: estrellas dinámicas
+
+Se utiliza la función `get_map_score_averages()` incluida en `docs/sql/stars_v098.sql`. Si ya ejecutaste la migración de 0.98, no necesitas SQL nuevo. Las estrellas se calculan a partir de los récords clásicos y la media vigente; la tabla de estrellas históricas deja de utilizarse y no se borra.
+
 ## Versión 0.98: medias y estrellas
 
 Ejecuta `docs/sql/stars_v098.sql` en Supabase SQL Editor después de instalar las tablas base. Proporciona la media agregada por mapa y guarda el máximo de estrellas por usuario. El cálculo depende de las partidas sincronizadas, que incluyen los valores suministrados por el cliente; no proporciona verificación antifraude. Sin la migración la sincronización de estrellas y las medias mundiales no estarán disponibles.
