@@ -18,8 +18,8 @@ function freeColor(){
 function railWidth(){
   return (national()?5:7)*(0.80+0.20*Math.max(0,Math.min(1,(1-view.w/initialView.w)/.65)))*(matchMedia('(pointer:coarse)').matches?1.2:1)
 }
-function travelDuration(a,b){
-  return dist(a,b)/((national()?.48:1.2)*.9)+2
+function travelDuration(a,b,express=false){
+  return dist(a,b)/((national()?.48:1.2)*.9)+(express&&!hub(b)?0:2)
 }
 function national(){
   return mapKinds[activeMap] === 'long'
@@ -142,11 +142,17 @@ function undoAction(){
     }
 
      if(h.kind==='end'&&l.stops.at(-1)===h.to&&l.stops.at(-2)===h.from){
+      if(l.trains.some(t=>t.express)&&l.stops.length>2&&!expressEligible(l.stops.slice(0,-1))){
+        history.push(h);return note('El tren exprés necesita al menos dos estaciones cuadradas.');
+      }
       trimLine(l,h.from,'end');
       return;
     }
 
      if(h.kind==='start'&&l.stops[0]===h.to&&l.stops[1]===h.from){
+      if(l.trains.some(t=>t.express)&&l.stops.length>2&&!expressEligible(l.stops.slice(1))){
+        history.push(h);return note('El tren exprés necesita al menos dos estaciones cuadradas.');
+      }
       trimLine(l,h.from,'start');
       return;
     }
@@ -154,6 +160,9 @@ function undoAction(){
      if(h.kind==='insert'){
       let j=l.stops.findIndex((v,i)=>v===h.a&&l.stops[i+1]===h.to&&l.stops[i+2]===h.b);
       if(j<0)continue;
+      if(l.trains.some(t=>t.express)&&!expressEligible(l.stops.filter((_,i)=>i!==j+1))){
+        history.push(h);return note('El tren exprés necesita al menos dos estaciones cuadradas.');
+      }
       for(const t of l.trains){
         let current=l.stops[t.i],target=l.stops[t.i+t.d];
         if(current===h.to||target===h.to){
@@ -230,7 +239,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 0.96 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 0.98 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -296,6 +305,45 @@ function note(s){
 }
 function dist(a,b){
   return Math.hypot(cities[a].x-cities[b].x,cities[a].y-cities[b].y)/12
+}
+// Tarifa única de origen a destino: usa la misma distancia aproximada del mapa que la construcción.
+function passengerFare(origin,dest){
+  return Math.round(8+dist(origin,dest));
+}
+function expressEligible(stops){
+  return new Set(stops.filter(hub)).size>=2;
+}
+function serviceBounds(l,express=false){
+  if(!express||circular(l))return [0,l.stops.length-1];
+  return [l.stops.findIndex(hub),l.stops.findLastIndex(hub)];
+}
+function servesStation(t,id){return !t.express||hub(id)}
+function nextServiceStop(l,t){
+  const [first,last]=serviceBounds(l,t.express);
+  let i=t.i;
+  for(let n=0;n<l.stops.length;n++){
+    i+=t.d;
+    if(i<first||i>last){
+      if(!circular(l))return null;
+      i=t.d>0?1:last-1;
+    }
+    if(servesStation(t,l.stops[i]))return l.stops[i];
+  }
+  return null;
+}
+// Una modificación de la vía puede dejar una locomotora fuera del tramo exprés.
+function normalizeExpress(l,t){
+  if(!t.express)return;
+  const [first,last]=serviceBounds(l,true);
+  if(circular(l))return;
+  if(t.i<first||t.i>last||(t.i===first&&t.d<0)||(t.i===last&&t.d>0)){
+    const i=t.i<=first?first:last;
+    if(t.f>0||t.i!==i){
+      cities[l.stops[i]].q.push(...t.on);
+      t.on=[];
+    }
+    t.i=i;t.d=i===first?1:-1;t.f=0;t.wait=0;t.ready=false;
+  }
 }
 function insertStop(k,j,id){
   if(!available(id))return;
@@ -395,6 +443,9 @@ function trimLine(l,i,side){
     return note('Línea eliminada.');
   }
   if(next.length===old.length)return render();
+  if(l.trains.some(t=>t.express)&&!expressEligible(next)){
+    return note('No puedes dejar una línea con trenes exprés y menos de dos estaciones cuadradas.');
+  }
   rememberAction();
   refund((side==='start'?l.costs.slice(0,at):l.costs.slice(at)).reduce((a,b)=>a+b,0));
   l.costs=side==='start'?l.costs.slice(at):l.costs.slice(0,at);
@@ -418,32 +469,29 @@ function trimLine(l,i,side){
 function trainCapacity(t){
   return (national()?200:100)+wagonCapacity()*(t.wagons||0)
 }
-function buy(position=null){
+function buy(position=null,express=false){
   let l=lines[selected];
   if(!l||l.stops.length<2)return note('Necesitas una línea con dos paradas.');
+  if(express&&!expressEligible(l.stops))return note(expressEligible(cities.map((_,i)=>i))?'Un tren exprés necesita al menos dos estaciones cuadradas distintas en la línea.':'Este mapa tiene menos de dos estaciones cuadradas: no admite trenes exprés.');
+  const [first,last]=serviceBounds(l,express);
+  if(express&&position&&(position.i<first||position.i>last||position.i+position.d<first||position.i+position.d>last)){
+    return note('Suelta el exprés en el recorrido comprendido entre sus estaciones cuadradas.');
+  }
   if(money<50000)return note('Presupuesto insuficiente.');
   rememberAction();
-  spend(50000,"Compra de tren");
+  spend(50000,express?'Compra de tren exprés':'Compra de tren');
   l.trains.push(position?{
-    i:position.i,d:position.d,f:position.f,on:[],ready:true
-  }
-  :{
-    i:l.stops.length-1,d:-1,f:0,on:[]
-  }
-  );
-  note('Tren incorporado.')
+    i:position.i,d:position.d,f:position.f,on:[],ready:true,express
+  }:{
+    i:last,d:-1,f:0,on:[],express
+  });
+  note(express?'Tren exprés incorporado. Solo para en estaciones cuadradas.':'Tren incorporado.')
 }
-function cycle(l){
-  let a=[];
-  for(let i=0;i<l.stops.length-1;i++)a.push({
-    i,d:1,w:travelDuration(l.stops[i],l.stops[i+1])
-  }
-  );
-  for(let i=l.stops.length-1;i>0;i--)a.push({
-    i,d:-1,w:travelDuration(l.stops[i],l.stops[i-1])
-  }
-  );
-  return a
+function cycle(l,express=false){
+  const [first,last]=serviceBounds(l,express),a=[];
+  for(let i=first;i<last;i++)a.push({i,d:1,w:travelDuration(l.stops[i],l.stops[i+1],express)});
+  for(let i=last;i>first;i--)a.push({i,d:-1,w:travelDuration(l.stops[i],l.stops[i-1],express)});
+  return a;
 }
 function spaceTrains(l){
   l.trains.forEach(t=>{
@@ -452,7 +500,7 @@ function spaceTrains(l){
   );
 }
 function phase(l,t){
-  let a=cycle(l),v=0;
+  let a=cycle(l,t.express),v=0;
   for(let x of a){
     if(x.i===t.i&&x.d===t.d)return v+t.f*x.w;
     v+=x.w
@@ -461,12 +509,14 @@ function phase(l,t){
 }
 function regulate(l,t){
   if(circular(l))return 0;
-  if(l.trains.length<2)return 0;
-  let total=cycle(l).reduce((n,x)=>n+x.w,0),p=phase(l,t),gap=Math.min(...l.trains.filter(u=>u!==t).map(u=>(phase(l,u)-p+total)%total));
-  return Math.max(0,Math.min(total/l.trains.length,total/l.trains.length-gap))
+  let peers=l.trains.filter(u=>!!u.express===!!t.express);
+  if(peers.length<2)return 0;
+  let total=cycle(l,t.express).reduce((n,x)=>n+x.w,0),p=phase(l,t),gap=Math.min(...peers.filter(u=>u!==t).map(u=>(phase(l,u)-p+total)%total));
+  return Math.max(0,Math.min(total/peers.length,total/peers.length-gap));
 }
 function headway(l){
-  return cycle(l).reduce((n,x)=>n+x.w,0)/l.trains.length
+  const frequency=l.trains.reduce((sum,t)=>sum+1/Math.max(1,cycle(l,t.express).reduce((n,x)=>n+x.w,0)),0);
+  return frequency?1/frequency:Infinity;
 }
 let heat=false;
 function toggleHeat(){
@@ -477,15 +527,16 @@ function toggleHeat(){
 function stats(){
   let l=lines[selected];
   if(!l)return '';
-  let n=l.trains.length,wait=l.stops.reduce((a,i)=>a+cities[i].q.length,0),occ=l.trains.reduce((a,t)=>a+t.on.length,0);
-  return `<section class="stats"><b style="color:${lineColor(selected)}">${lineName(selected)} · Indicadores</b><div class="statgrid"><div><small>Frecuencia estimada</small><strong>${Math.round(headway(l))} min</strong></div><div><small>Capacidad/h/sentido</small><strong>${n?Math.round(60*(l.trains.reduce((sum,t)=>sum+trainCapacity(t),0)/n)/headway(l)):0}</strong></div><div><small>Ocupación</small><strong>${Math.round(100*occ/Math.max(1,l.trains.reduce((a,t)=>a+trainCapacity(t),0)))}%</strong></div><div><small>Espera en estaciones</small><strong>${wait}</strong></div><div><small>Coste diario</small><strong>${(2400*n).toLocaleString('es-ES')} €</strong></div><div><small>Distancia aprox.</small><strong>${Math.round(l.stops.slice(1).reduce((a,id,j)=>a+dist(l.stops[j],id),0))} km</strong></div></div><button onclick="rememberAction();spaceTrains(lines[selected]);render()">Regular frecuencias</button></section>`
+  let n=l.trains.length,express=l.trains.some(t=>t.express),wait=l.stops.reduce((a,i)=>a+cities[i].q.length,0),occ=l.trains.reduce((a,t)=>a+t.on.length,0);
+  return `<section class="stats"><b style="color:${lineColor(selected)}">${lineName(selected)} · Indicadores</b><div class="statgrid"><div><small>${express?"Frecuencia combinada (cuadradas)":"Frecuencia estimada"}</small><strong>${Math.round(headway(l))} min</strong></div><div><small>${express?"Capacidad/h/sentido (cuadradas)":"Capacidad/h/sentido"}</small><strong>${Math.round(l.trains.reduce((sum,t)=>sum+60*trainCapacity(t)/Math.max(1,cycle(l,t.express).reduce((a,x)=>a+x.w,0)),0))}</strong></div><div><small>Ocupación</small><strong>${Math.round(100*occ/Math.max(1,l.trains.reduce((a,t)=>a+trainCapacity(t),0)))}%</strong></div><div><small>Espera en estaciones</small><strong>${wait}</strong></div><div><small>Coste diario</small><strong>${(2400*n).toLocaleString('es-ES')} €</strong></div><div><small>Distancia aprox.</small><strong>${Math.round(l.stops.slice(1).reduce((a,id,j)=>a+dist(l.stops[j],id),0))} km</strong></div></div><button onclick="rememberAction();spaceTrains(lines[selected]);render()">Regular frecuencias</button></section>`
 }
 function undo(){
   undoAction()
 }
 let routeCache=new Map(),networkKey="",routeNetworkKey="",trackCache=[],trackPaths=[];
 function syncNetwork(){
-  let topology=JSON.stringify(lines.map(l=>[l.stops,!!l.trains.length]));
+  for(const l of lines)for(const t of l.trains)normalizeExpress(l,t);
+  let topology=JSON.stringify(lines.map(l=>[l.stops,l.trains.some(t=>!t.express),l.trains.some(t=>t.express)]));
   if(topology!==routeNetworkKey){
     routeNetworkKey=topology;
     routeCache.clear();
@@ -519,20 +570,32 @@ function route(a,b){
 let routeGraphCache=null;
 function getRouteGraph(){
   if(routeGraphCache)return routeGraphCache;
-  let graph=new Map();
+  const graph=new Map();
   lines.forEach((l,k)=>{
-    if(!l.trains.length)return;for(let i=1;i<l.stops.length;i++){
-      let u=l.stops[i-1],v=l.stops[i];for(let [x,y] of [[u,v],[v,u]]){
-        if(!graph.has(x))graph.set(x,[]);graph.get(x).push({
-          v:y,k
+    for(const express of [false,true]){
+      if(!l.trains.some(t=>!!t.express===express))continue;
+      const stops=l.stops.map((id,i)=>({id,i})).filter(v=>!express||hub(v.id));
+      if(circular(l)&&stops.length>1&&stops[0].id!==stops.at(-1).id){
+        stops.push({...stops[0],i:stops[0].i+l.stops.length-1});
+      }
+      for(let j=1;j<stops.length;j++){
+        const a=stops[j-1],b=stops[j],end=l.stops.length-1;
+        if(a.id===b.id)continue;
+        let cost=0,reverseCost=0;
+        for(let i=a.i;i<b.i;i++){
+          const from=l.stops[circular(l)?i%end:i],to=l.stops[circular(l)?(i+1)%end:i+1];
+          cost+=travelDuration(from,to,express);
+          reverseCost+=travelDuration(to,from,express);
         }
-        )
+        for(const [x,y,d,w] of [[a.id,b.id,1,cost],[b.id,a.id,-1,reverseCost]]){
+          if(!graph.has(x))graph.set(x,[]);
+          graph.get(x).push({v:y,k,d,w,express,s:k+':'+Number(express)});
+        }
       }
     }
-  }
-  );
+  });
   routeGraphCache=graph;
-  return graph
+  return graph;
 }
 function findRoute(a,b){
   if(a===b)return [];
@@ -584,7 +647,7 @@ function findRoute(a,b){
     }
     for(let e of graph.get(n.u)||[]){
       if(e.v===a)continue;
-      let c=n.c+1+(n.k!==-1&&n.k!==e.k?10000:0),key=e.v+':'+e.k;
+      let c=n.c+e.w+(n.k!==-1&&n.k!==e.s?10000:0),key=e.v+':'+e.s;
       if(c>=(best.get(key)??Infinity))continue;
       best.set(key,c);
       prev.set(key,{
@@ -592,7 +655,7 @@ function findRoute(a,b){
       }
       );
       push({
-        u:e.v,k:e.k,c,key
+        u:e.v,k:e.s,c,key
       }
       )
     }
@@ -608,37 +671,62 @@ function findRoute(a,b){
   return path.length?[path]:null
 }
 
+function canServeLeg(l,t,legEnd){
+  const [first,last]=serviceBounds(l,t.express);
+  let i=t.i;
+  for(let n=0;n<l.stops.length;n++){
+    i+=t.d;
+    if(i<first||i>last){
+      if(!circular(l))return false;
+      i=t.d>0?1:last-1;
+    }
+    if(l.stops[i]===legEnd&&servesStation(t,legEnd))return true;
+  }
+  return false;
+}
 function stop(t,l,k){
   let u=l.stops[t.i];
-  if(u===undefined)return;
-  let c=cities[u];
+  if(u===undefined)return false;
+  const [first,last]=serviceBounds(l,t.express);
   if(circular(l)){
     if(t.i===0&&t.d<0)t.i=l.stops.length-1;
     else if(t.i===l.stops.length-1&&t.d>0)t.i=0;
+  }else{
+    if(t.i===first)t.d=1;
+    if(t.i===last)t.d=-1;
   }
-  else{
-    if(t.i===0)t.d=1;
-    if(t.i===l.stops.length-1)t.d=-1;
-  }
-  let next=l.stops[t.i+t.d];
-  let usable=p=>route(u,p.dest)?.some(r=>r[0]?.k===k&&r[0]?.v===next);
+  // Cities drawn as circles are passed without boarding, alighting or regulating.
+  if(!servesStation(t,u))return false;
+  let c=cities[u];
+  const usable=p=>route(u,p.dest)?.some(r=>{
+    if(r[0]?.k!==k||r[0]?.d!==t.d)return false;
+    let last=r[0];
+    for(const e of r.slice(1)){
+      if(e.s!==r[0].s||e.d!==t.d)break;
+      last=e;
+    }
+    return canServeLeg(l,t,last.v);
+  });
   t.on=t.on.filter(p=>{
     if(p.dest===u){
-      served++;earn(l,18);if(p.late&&!creative)spend(1.8,"Multa por retraso");return false
+      served++;
+      const fare=passengerFare(p.origin??u,p.dest);
+      earn(l,fare);
+      if(p.late&&!creative)spend(fare*.1,"Multa por retraso");
+      return false;
     }
     if(!usable(p)){
-      c.q.push(p);return false
+      c.q.push(p);return false;
     }
-    return true
-  }
-  );
+    return true;
+  });
   c.q=c.q.filter(p=>{
     if(t.on.length<trainCapacity(t)&&usable(p)){
-      t.on.push(p);return false
+      t.on.push(p);return false;
     }
-    return true
-  }
-  )
+    return true;
+  });
+  return true;
 }
 function step(){
   syncNetwork();
@@ -650,7 +738,7 @@ function step(){
     cities.forEach((c,i)=>{
       if(!available(i))return;let peak=i===0?(h>=16&&h<20?1.2:1):(h>=6&&h<10?1.2:1);let growth=1+Math.max(0,time-360)/1440*.05;let expected=c.p/28*peak*growth;let n=Math.floor(expected)+(Math.random()<expected%1?1:0);for(let j=0;j<n;j++){
         let dest=weightedDestination(i);if(dest!==i)c.q.push({
-          dest,born:time
+          dest,origin:i,born:time
         }
         )
       }
@@ -718,7 +806,7 @@ let dynamic=map.querySelector('#mapDynamic');
   }
   );
   lines.forEach((l,k)=>l.trains.forEach((t,j)=>{
-    s+=`<g id="train-${k}-${j}" data-train="${k}:${j}" style="cursor:pointer" pointer-events="all">${Array.from({length:t.wagons||0},(_,i)=>{let load=Math.min(1,t.on.length/trainCapacity(t));return `<g data-wagon="${i}" transform="translate(${-32-i*29} 0)"><path d="M12 0H18" stroke="#78888a" stroke-width="3"/><rect x="-13" y="-7" width="26" height="14" rx="1" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-11" y="-3" width="${22*load}" height="6" fill="white"/></g>`}).join('')}<path d="M-13.6 -7.2 H6.4 Q15.2 -7.2 16.8 0 Q15.2 7.2 6.4 7.2 H-13.6 Q-16 7.2 -16 4 V-4 Q-16 -7.2 -13.6 -7.2Z" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8" opacity=".62"/><rect x="-10.4" y="-4" width="${16.8*Math.min(1,t.on.length/trainCapacity(t))}" height="8" fill="white"/></g>`}));if(heat)cities.forEach((c,i)=>{if(!available(i))return;let n=c.q.length,col=n>=100?'#dc5147':n>=40?'#e7aa32':'#58a77a',r=20+Math.min(55,Math.sqrt(n)*3);s+=`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${col}" opacity=".23" pointer-events="none"/>`});lines.forEach((l,k)=>{for(let h of endHandles(k)){let dx=h.x-h.c.x,dy=h.y-h.c.y,d=Math.hypot(dx,dy)||1;let z=citySymbolScale(),x=h.x,y=h.y;s+=`<g data-endgroup="${k}:${h.side}" data-z="${citySymbolScale()}" data-x="${h.c.x}" data-y="${h.c.y}"><path d="M${h.c.x} ${h.c.y} L${x} ${y}" stroke="${lineColor(k)}" stroke-width="${5*z}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${9*z}" fill="${lineColor(k)}" stroke="white" stroke-width="${2*z}" data-handle="${h.side}" data-handle-line="${k}" style="cursor:grab"/>`;if(!hub(h.id)||national()){let tx=x+dx/d*15*z,ty=y+dy/d*15*z;s+=`<text x="${tx}" y="${ty}" text-anchor="${dx>1?'start':dx< -1?'end':'middle'}" dominant-baseline="central" font-size="${12*z}" font-weight="bold" fill="${lineColor(k)}" stroke="#fffefa" stroke-width="${3*z}" paint-order="stroke" pointer-events="none">${
+    s+=`<g id="train-${k}-${j}" data-train="${k}:${j}" data-service="${t.express?"express":"local"}" style="cursor:pointer" pointer-events="all">${Array.from({length:t.wagons||0},(_,i)=>{let load=Math.min(1,t.on.length/trainCapacity(t));return `<g data-wagon="${i}" transform="translate(${-32-i*29} 0)"><path d="M12 0H18" stroke="#78888a" stroke-width="3"/><rect x="-13" y="-7" width="26" height="14" rx="1" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-11" y="-3" width="${22*load}" height="6" fill="white"/></g>`}).join('')}<path d="M-13.6 -7.2 H6.4 Q15.2 -7.2 16.8 0 Q15.2 7.2 6.4 7.2 H-13.6 Q-16 7.2 -16 4 V-4 Q-16 -7.2 -13.6 -7.2Z" fill="${lineColor(k)}" stroke="white" stroke-width="2"/><rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8" opacity=".62"/><rect x="-10.4" y="-4" width="${16.8*Math.min(1,t.on.length/trainCapacity(t))}" height="8" fill="white"/>${t.express?'<path d="M8 -5 L12 0 L8 5" stroke="#fff" stroke-width="2" fill="none" pointer-events="none"/><text x="-2" y="2.7" text-anchor="middle" fill="#172326" font-size="7.5" font-weight="900" pointer-events="none">E</text>':''}</g>`}));if(heat)cities.forEach((c,i)=>{if(!available(i))return;let n=c.q.length,col=n>=100?'#dc5147':n>=40?'#e7aa32':'#58a77a',r=20+Math.min(55,Math.sqrt(n)*3);s+=`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${col}" opacity=".23" pointer-events="none"/>`});lines.forEach((l,k)=>{for(let h of endHandles(k)){let dx=h.x-h.c.x,dy=h.y-h.c.y,d=Math.hypot(dx,dy)||1;let z=citySymbolScale(),x=h.x,y=h.y;s+=`<g data-endgroup="${k}:${h.side}" data-z="${citySymbolScale()}" data-x="${h.c.x}" data-y="${h.c.y}"><path d="M${h.c.x} ${h.c.y} L${x} ${y}" stroke="${lineColor(k)}" stroke-width="${5*z}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${9*z}" fill="${lineColor(k)}" stroke="white" stroke-width="${2*z}" data-handle="${h.side}" data-handle-line="${k}" style="cursor:grab"/>`;if(!hub(h.id)||national()){let tx=x+dx/d*15*z,ty=y+dy/d*15*z;s+=`<text x="${tx}" y="${ty}" text-anchor="${dx>1?'start':dx< -1?'end':'middle'}" dominant-baseline="central" font-size="${12*z}" font-weight="bold" fill="${lineColor(k)}" stroke="#fffefa" stroke-width="${3*z}" paint-order="stroke" pointer-events="none">${
       lineName(k)
     }
     </text>`}s+=`</g>`}});cities.forEach((c,i)=>{if(!available(i))return;let r=hub(i)?11:c.special?13:9,ot=overload.get(i)||0,showOverload=ot>=3000;s+=`<g data-city="${i}" style="cursor:grab"><title>${
@@ -937,9 +1025,8 @@ map.addEventListener('pointerdown',e=>{
     ;map.setPointerCapture(e.pointerId);render();return
   }
   if(i<0||e.button===1||e.button===2||spaceHeld){
-    if(e.pointerType==='touch'){
-      stationDown=null;return
-    }
+    stationDown=null;
+    reveal=null;
     startPan(e);return
   }
   let l=lines[selected];dragLine=h?h.k:-1;dragSide=h?h.side:null;drag=i;cursor=p;map.setPointerCapture(e.pointerId);drawPreview();e.preventDefault()
@@ -981,7 +1068,7 @@ map.addEventListener('pointermove',e=>{
 }
 );
 map.addEventListener('pointercancel',()=>{
-  segmentDrag=null;pan=null;drag=null;dragSide=null;cursor=null;render()
+  segmentDrag=null;pan=null;drag=null;dragSide=null;cursor=null;stationDown=null;map.style.cursor='';render()
 }
 );
 map.addEventListener('pointerup',e=>{
@@ -1184,10 +1271,10 @@ function advanceTrains(minutes){
       if(l.stops.length<2||!Number.isFinite(t.f))break;let next=t.i+t.d;if(l.stops[next]===undefined){
         if(circular(l))t.i=t.d>0?0:l.stops.length-1;else t.d=-t.d;next=t.i+t.d
       }
-      let duration=travelDuration(l.stops[t.i],l.stops[next]),remaining=(1-t.f)*duration;if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(remaining))break;if(left<remaining){
+      let duration=travelDuration(l.stops[t.i],l.stops[next],t.express),remaining=(1-t.f)*duration;if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(remaining))break;if(left<remaining){
         t.f+=left/duration;break
       }
-      left-=remaining;t.i=next;t.f=0;stop(t,l,k);t.wait=regulate(l,t);let used=Math.min(left,t.wait);t.wait-=used;left-=used;
+      left-=remaining;t.i=next;t.f=0;t.wait=stop(t,l,k)?regulate(l,t):0;let used=Math.min(left,t.wait);t.wait-=used;left-=used;
     }
   }
   ))
@@ -1306,6 +1393,8 @@ function play(id){
   if(!scenarios[id])return;if(creative&&!mapWon(id)){
     alert('Para jugar este mapa en modo Creativo, gánalo primero en modo Clásico.');return
   }
+  const starGame=++starGameToken;snapshotStarAverage(id);gameStarFinalized=false;
+  refreshStarAverages().then(()=>{if(starGame===starGameToken&&!gameStarFinalized)snapshotStarAverage(id)});
   overload.clear();defeated=false;$("defeatModal").hidden=true;reveal=null;if(!scenarios[id])return;clearWater(id);stopFollow();closeStation();closeHelp();closeNetwork();$('pauseMenu').hidden=true;segmentDrag=null;edgePointer=null;map.style.cursor='';map.replaceChildren();history=[];activeMap=id;networkKey="";motionCache.clear();let v=scenarios[id];cities=JSON.parse(JSON.stringify(v.cities));lines=[];selected=-1;routeCache.clear();routeGraphCache=null;routeNetworkKey='';networkKey='';money=creative?Infinity:300000;finance={
     income:0,expense:0,points:[{
       time:360,income:0,expense:0
@@ -1367,6 +1456,43 @@ const jsonRecords={
 }
 ;const jsonWins=new Set();let recordFile=null;
 const PROFILE_KEY='miniRailway.recordProfile.v1';
+const STAR_AVERAGES_KEY='miniRailway.starAverages.v1';
+let starAverages={},starAverageState='unavailable',starRequest=0,starGameToken=0,gameStarFinalized=false,gameStarAverage=15000,gameStarAverageSource='referencia provisional';
+try { starAverages=JSON.parse(localStorage.getItem(STAR_AVERAGES_KEY)||'{}')||{}; } catch {}
+function starKey(id){return recordProfile?'miniRailway.profileStars.'+recordProfile+'.'+id:'miniRailway.stars.'+id;}
+function mapStars(id){try{return Math.min(3,Math.max(0,Number(localStorage.getItem(starKey(id)))||0))}catch{return 0}}
+function getStars(){return Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapStars(id)]))}
+function mergeStars(records){
+  if(!records||typeof records!=='object')return;
+  for(const [id,value] of Object.entries(records)){
+    const n=Number(value);
+    if(Object.hasOwn(scenarios,id)&&Number.isInteger(n)&&n>=0&&n<=3&&n>mapStars(id)){
+      try{localStorage.setItem(starKey(id),String(n))}catch{}
+    }
+  }
+  if(homeOpen&&homeStep===2)makeHome();
+}
+function starsForScore(score,average){
+  if(!Number.isFinite(score)||score<=0||!Number.isFinite(average)||average<0)return 0;
+  return score*5>=average*9?3:score*10>=average*11?2:score*5>=average*4?1:0;
+}
+function starsLabel(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+function starAverage(id){const n=Number(starAverages[id]);return Object.hasOwn(starAverages,id)&&Number.isFinite(n)&&n>=0?n:15000}
+async function refreshStarAverages(){
+  const request=++starRequest;
+  try{
+    if(!window.MiniRailwayCloud?.getMapScoreAverages)throw Error('Conexión no disponible');
+    const rows=await window.MiniRailwayCloud.getMapScoreAverages();
+    if(request!==starRequest)return;
+    const next={};for(const row of rows){let n=Number(row.average_score);if(typeof row.map_id==='string'&&Number.isFinite(n)&&n>=0)next[row.map_id]=n}
+    starAverages=next;starAverageState='ready';
+    try{localStorage.setItem(STAR_AVERAGES_KEY,JSON.stringify(next))}catch{}
+  }catch(e){if(request===starRequest)starAverageState='unavailable'}
+}
+function snapshotStarAverage(id){
+  gameStarAverage=starAverage(id);
+  gameStarAverageSource=starAverageState==='ready'?(Object.hasOwn(starAverages,id)?'media mundial':'sin partidas anteriores'):(Object.hasOwn(starAverages,id)?'última media guardada':'referencia provisional');
+}
 let recordProfile='';try{
   recordProfile=localStorage.getItem(PROFILE_KEY)||''
 }
@@ -1411,7 +1537,7 @@ function switchRecordProfile(next){
 
    if(!next||next===recordProfile)return;
  const legacy=!recordProfile;
- const previous=Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]));const previousWins=victories();
+ const previous=Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]));const previousWins=victories();const previousStars=getStars();
  recordFile=null;refreshRecordLink();
  for(const id of Object.keys(jsonRecords))delete jsonRecords[id];jsonWins.clear();
  recordProfile=next;
@@ -1431,7 +1557,7 @@ function switchRecordProfile(next){
     }
   }
 
-   if(legacy)for(const id of previousWins)markVictory(id);
+   if(legacy){for(const id of previousWins)markVictory(id);mergeStars(previousStars)}
  if(homeOpen&&homeStep===2)makeHome()
 }
 
@@ -1444,7 +1570,7 @@ function mapRecord(id){
   return n
 }
 function mergeRecords(data){
-  if(Array.isArray(data?.wins))for(const id of data.wins)if(typeof id==='string')markVictory(id);for(let id of Object.keys(scenarios)){
+  if(data?.stars)mergeStars(data.stars);if(Array.isArray(data?.wins))for(const id of data.wins)if(typeof id==='string')markVictory(id);for(let id of Object.keys(scenarios)){
     let n=data?.records?.[id];if(Number.isSafeInteger(n)&&n>=0){
       jsonRecords[id]=Math.max(mapRecord(id),n);try{
         localStorage.setItem(recordKey(id),String(jsonRecords[id]))
@@ -1457,7 +1583,7 @@ function mergeRecords(data){
 }
 function recordJSON(){
   return JSON.stringify({
-    version:1,wins:victories(),records:Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]))
+    version:1,wins:victories(),stars:getStars(),records:Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)]))
   }
   ,null,2)
 }
@@ -1469,6 +1595,7 @@ function exportRecords(){
 }
 let recordFileBusy=false,recordWriteCount=0;
 function validRecordData(data){
+  if(data?.stars!==undefined&&(!data.stars||typeof data.stars!=='object'||Array.isArray(data.stars)||Object.values(data.stars).some(n=>!Number.isInteger(n)||n<0||n>3)))throw Error('La lista de estrellas no es válida.');
 
    if(!data||typeof data.records!=='object'||!data.records||Array.isArray(data.records))throw Error('El archivo no contiene un objeto de récords válido.');
  if(data.wins!==undefined&&(!Array.isArray(data.wins)||data.wins.some(id=>typeof id!=='string')))throw Error('La lista de victorias no es válida.');
@@ -1603,6 +1730,8 @@ async function refreshPersonalRanks() {
 }
 
 window.addEventListener('mr:records-synced',refreshPersonalRanks);
+window.addEventListener('online',refreshStarAverages);
+window.addEventListener('mr:cloud-ready',refreshStarAverages);
 window.addEventListener('mr:account-changed',()=>{
   personalRanks={
   }
@@ -1610,6 +1739,15 @@ window.addEventListener('mr:account-changed',()=>{
 }
 );
 function finishScore(target){
+  gameStarFinalized=true;
+  let earned=0;
+  if(!creative){
+    earned=starsForScore(served,gameStarAverage);
+    if(earned>mapStars(activeMap)){
+      mergeStars({[activeMap]:earned});saveRecords();
+      window.MiniRailwayCloud?.syncStars?.().catch(console.warn);
+    }
+  }
   const unlockedCreative=!creative&&target==='victoryScore'&&markVictory(activeMap);let old=mapRecord(activeMap),best=creative?old:Math.max(old,served);if(!creative&&best>old){
     jsonRecords[activeMap]=best;try{
       localStorage.setItem(recordKey(activeMap),String(best))
@@ -1618,7 +1756,7 @@ function finishScore(target){
     }
     saveRecords()
   }
-  else if(unlockedCreative)saveRecords();$(target).innerHTML=`<span class="scoreLabel">Pasajeros transportados</span><span class="result-score"><span class="result-position" title="Posición mundial del récord" ${creative?'':`data-result-rank="${activeMap}"`}>${creative?'':rankLabel(activeMap)}</span><strong class="scoreNumber">${served.toLocaleString('es-ES')}</strong></span><span class="scoreLabel">🏆 Récord: ${best.toLocaleString('es-ES')}${!creative&&served>old?' · ¡Nuevo récord!':''}</span>`;if(target==='victoryScore')$('creativeUnlocked').hidden=creative;window.dispatchEvent(new CustomEvent('mr:game-end',{
+  else if(unlockedCreative)saveRecords();$(target).innerHTML=`<span class="scoreLabel">Pasajeros transportados</span><span class="result-score"><span class="result-position" title="Posición mundial del récord" ${creative?'':`data-result-rank="${activeMap}"`}>${creative?'':rankLabel(activeMap)}</span><strong class="scoreNumber">${served.toLocaleString('es-ES')}</strong></span><span class="scoreLabel">🏆 Récord: ${best.toLocaleString('es-ES')}${!creative&&served>old?' · ¡Nuevo récord!':''}</span>${creative?'':`<div class="result-stars" aria-label="${earned} de 3 estrellas en esta partida">${starsLabel(earned)}</div><span class="scoreLabel">Media de referencia: ${Math.round(gameStarAverage).toLocaleString('es-ES')} · ${gameStarAverageSource} · Mejor: ${mapStars(activeMap)}/3</span>`}`;if(target==='victoryScore')$('creativeUnlocked').hidden=creative;window.dispatchEvent(new CustomEvent('mr:game-end',{
     detail:{
       outcome:target==='victoryScore'?'victory':'defeat'
     }
@@ -1714,7 +1852,7 @@ function makeHome(){
   const preview=v.cities.slice(1).filter((_,i)=>i%5===0).map((p,i)=>`<path d="${rounded(geometry(c,p),10)}" fill="none" stroke="${lineColor(i%7)}" stroke-width="9"/>`).join('')+v.cities.map((p,i)=>i&&!p.hub?`<circle cx="${p.x}" cy="${p.y}" r="10" fill="white" stroke="#263c46" stroke-width="4"/>`:`<rect x="${p.x-18}" y="${p.y-18}" width="36" height="36" fill="white" stroke="#263c46" stroke-width="5"/>`).join('');
   return `<article class="map-card${won?' map-card-won':''}" aria-label="${title}${won?' · Mapa desbloqueado en Creativo':''}">
    <div class="map-front"><div class="map-preview"><svg viewBox="${bounds}" aria-hidden="true">${bg}${preview}</svg></div><div class="map-ribbon"><h3 title="${title} · ${escapeText(country)}"><span aria-hidden="true">${flag}</span> ${title}</h3></div>
-   <div class="map-bottom"><div class="map-record"><span class="map-position" title="Posición mundial del récord" data-map-rank="${id}">${rankLabel(id)}</span><div class="map-score"><strong>${record}</strong><span>Récord</span></div></div>${locked?'<span class="unlock-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Ver tipos de ciudades de ${title}">ⓘ</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div></div>
+   <div class="map-bottom"><div class="map-record"><span class="map-position" title="Posición mundial del récord" data-map-rank="${id}">${rankLabel(id)}</span><div class="map-score"><strong>${record}</strong><span>Récord</span><span class="map-stars" role="img" aria-label="${mapStars(id)} de 3 estrellas" title="${mapStars(id)} de 3 estrellas">${starsLabel(mapStars(id))}</span></div></div>${locked?'<span class="unlock-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Ver tipos de ciudades de ${title}">ⓘ</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div></div>
    <div class="map-back" hidden><div class="map-ribbon"><h3><span aria-hidden="true">${flag}</span> ${title}</h3></div><div class="map-counts"><strong>${v.cities.length} estaciones</strong>${[3,2,1,0].map(n=>`<div><span><i class="stationSample tier${n}"></i>${['Pequeñas','Medias','Grandes','Principales'][n]}</span><b>${counts[n]}</b></div>`).join('')}</div>${locked?'<span class="unlock-hint back-hint">🔒 Gana en Clásico para desbloquear</span>':''}<div class="map-actions map-back-actions"><button class="flip-map" type="button" onclick="flipMapCard(this)" aria-label="Volver al mapa de ${title}">↶</button><button class="play-map" type="button" ${lockAttr} onclick="play('${id}')">${locked?'Bloqueado':'Jugar'}</button></div></div>
   </article>`;
  
@@ -1741,7 +1879,7 @@ function updateOverload(dt){
     if(!available(i)||cities[i].q.length<=stationCapacity(i)){
       overload.delete(i);continue
     }
-    let previous=overload.get(i)||0,elapsed=previous+dt;overload.set(i,elapsed);if(previous<3000&&elapsed>=3000){
+    let previous=overload.get(i)||0,elapsed=previous+dt;overload.set(i,elapsed);if((previous<3000&&elapsed>=3000)||(previous<18000&&elapsed>=18000)){
       stopFollow();reveal=null;$("newCityPulse")?.remove();view.x=cities[i].x-view.w/2;view.y=cities[i].y-view.h/2;applyView();
     }
     if(elapsed>=23000){
@@ -1782,8 +1920,8 @@ let lastOverloadPaint=0;function frame(now){
 
 let stationDown=null,stationId=-1,stationSpeed=0;
 function stationConnections(a,b){
-  let chip=k=>`<span class="routechip" style="background:${lineColor(k)}">${lineName(k)}</span>`;let paths=route(a,b);if(!paths)return '<small>Sin conexión con trenes</small>';let seqs=[...new Map(paths.map(r=>{
-    let v=r.filter((e,i)=>!i||e.k!==r[i-1].k).map(e=>e.k);return [v.join(','),v]
+  let chip=s=>{let [k,express]=s.split(":").map(Number);return `<span class="routechip" style="background:${lineColor(k)}">${lineName(k)}${express?" · E":""}</span>`};let paths=route(a,b);if(!paths)return '<small>Sin conexión con trenes</small>';let seqs=[...new Map(paths.map(r=>{
+    let v=r.filter((e,i)=>!i||e.s!==r[i-1].s).map(e=>e.s);return [v.join(','),v]
   }
   )).values()];function format(ss){
     if(!ss.length||!ss[0].length)return '';let groups=new Map();for(let v of ss){
@@ -1856,37 +1994,46 @@ function dropPosition(e,vec,only=null){
   );return best
 }
 
-let token=$('trainToken'),tokenStart=null,vec={
-  x:1,y:0
+const token=$('trainToken'),expressToken=$('expressToken');
+function bindTrainToken(button,express){
+  let start=null,vec={x:1,y:0};
+  const hide=()=>{start=null;$('trainGhost').hidden=true};
+  button.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    start={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY};
+    vec={x:1,y:0};
+    button.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  button.addEventListener('pointermove',e=>{
+    if(!start)return;
+    const dx=e.clientX-start.lastX,dy=e.clientY-start.lastY;
+    if(Math.hypot(dx,dy)>1)vec={x:dx,y:dy};
+    start.lastX=e.clientX;start.lastY=e.clientY;
+    const g=$('trainGhost'),p=dropPosition(e,vec);
+    g.hidden=false;$('ghostExpress').style.display=express?'':'none';
+    let x=e.clientX,y=e.clientY;
+    if(p){
+      let q=map.createSVGPoint();q.x=p.x;q.y=p.y;q=q.matrixTransform(map.getScreenCTM());x=q.x;y=q.y;
+    }
+    const valid=p&&(!express||expressEligible(lines[p.k].stops));
+    g.style.left=x+'px';g.style.top=y+'px';
+    g.style.transform=`translate(-50%,-50%) rotate(${p?p.angle:Math.atan2(vec.y,vec.x)*180/Math.PI}deg)`;
+    $('ghostBody').setAttribute('fill',valid?lineColor(p.k):'#263c46');
+  });
+  button.addEventListener('pointercancel',hide);
+  button.addEventListener('lostpointercapture',hide);
+  button.addEventListener('pointerup',e=>{
+    if(!start)return;
+    const moved=Math.hypot(e.clientX-start.x,e.clientY-start.y)>6;
+    hide();
+    if(!moved){buy(null,express);return}
+    const p=dropPosition(e,vec);
+    if(!p)return note('Suelta el tren sobre una vía.');
+    selected=p.k;buy(p,express);paintTrains();
+  });
 }
-;token.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;tokenStart={
-    x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY
-  }
-  ;vec={
-    x:1,y:0
-  }
-  ;token.setPointerCapture(e.pointerId);e.preventDefault()
-}
-);token.addEventListener('pointermove',e=>{
-  if(!tokenStart)return;let dx=e.clientX-tokenStart.lastX,dy=e.clientY-tokenStart.lastY;if(Math.hypot(dx,dy)>1)vec={
-    x:dx,y:dy
-  }
-  ;tokenStart.lastX=e.clientX;tokenStart.lastY=e.clientY;let g=$('trainGhost'),p=dropPosition(e,vec);g.hidden=false;let x=e.clientX,y=e.clientY;if(p){
-    let q=map.createSVGPoint();q.x=p.x;q.y=p.y;q=q.matrixTransform(map.getScreenCTM());x=q.x;y=q.y
-  }
-  g.style.left=x+'px';g.style.top=y+'px';g.style.transform=`translate(-50%,-50%) rotate(${p?p.angle:Math.atan2(vec.y,vec.x)*180/Math.PI}deg)`;$('ghostBody').setAttribute('fill',p?lineColor(p.k):'#263c46')
-}
-);token.addEventListener('pointercancel',()=>{
-  tokenStart=null;$('trainGhost').hidden=true
-}
-);token.addEventListener('pointerup',e=>{
-  if(!tokenStart)return;let moved=Math.hypot(e.clientX-tokenStart.x,e.clientY-tokenStart.y)>6;tokenStart=null;$('trainGhost').hidden=true;if(!moved){
-    buy();return
-  }
-  let p=dropPosition(e,vec);if(!p)return note('Suelta el tren sobre una vía.');selected=p.k;buy(p);paintTrains()
-}
-);
+bindTrainToken(token,false);
+bindTrainToken(expressToken,true);
 let menuSpeed=0;function openMenu(){
   menuSpeed=speed;setSpeed(0);$('pauseMenu').hidden=false
 }
@@ -1903,7 +2050,7 @@ $('resumeMenu').onclick=closeMenu;$('exitMenu').onclick=()=>{
   homeStep=0;$('homeContent').dataset.step='0';$('modes').hidden=false;$('railTypes').hidden=true;$('choices').hidden=true;$('backModes').hidden=true;document.querySelector('#home .intro').textContent='Elige el modo de juego.'
 }
 function chooseMode(c){
-  creative=c;homeStep=1;$('homeContent').dataset.step='1';$('modes').hidden=true;$('railTypes').hidden=false;$('choices').hidden=true;$('backModes').hidden=false;document.querySelector('#home .intro').textContent='Elige el tipo de red ferroviaria.';token.querySelector('.depotPrice').textContent=c?'Gratis':'50.000 €';$('wagonToken').querySelector('.depotPrice').textContent=c?'Gratis':'25.000 €'
+  creative=c;homeStep=1;$('homeContent').dataset.step='1';$('modes').hidden=true;$('railTypes').hidden=false;$('choices').hidden=true;$('backModes').hidden=false;document.querySelector('#home .intro').textContent='Elige el tipo de red ferroviaria.';token.querySelector('.depotPrice').textContent=c?'Gratis':'50.000 €';expressToken.querySelector('.depotPrice').textContent=c?'Gratis':'50.000 €';$('wagonToken').querySelector('.depotPrice').textContent=c?'Gratis':'25.000 €'
 }
 function chooseRail(t){
   railType=t;homeStep=2;$('homeContent').dataset.step='2';$('railTypes').hidden=true;$('choices').hidden=false;document.querySelector('#home .intro').textContent=''+(t==='long'?'Larga distancia':'Cercanías')+' · Elige el mapa.';makeHome()
@@ -2113,7 +2260,7 @@ function updateTrainPanel(){
   let k=lines.findIndex(l=>l.trains.includes(followTrain)),p=$('trainPanel');if(homeOpen||k<0){
     stopFollow();return
   }
-  let l=lines[k],t=followTrain,n=t.on.length;$('trainTitle').textContent='Tren '+(l.trains.indexOf(t)+1)+' · '+(l.name||(national()?'L'+(k+1):'C-'+(k+1)));$('trainCapacity').textContent='Capacidad: '+trainCapacity(t);$('trainPassengers').textContent='Pasajeros: '+n;$('trainPercent').textContent=Math.round(n/trainCapacity(t)*100)+' % ocupado';$('trainLoad').max=trainCapacity(t);$('trainLoad').value=n;$('trainNext').textContent='Próxima parada: '+(cities[l.stops[t.i+t.d]]?.name||'—');p.hidden=false
+  let l=lines[k],t=followTrain,n=t.on.length;$('trainTitle').textContent=(t.express?'Exprés ':'Tren ')+(l.trains.indexOf(t)+1)+' · '+(l.name||(national()?'L'+(k+1):'C-'+(k+1)));$('trainCapacity').textContent='Capacidad: '+trainCapacity(t);$('trainPassengers').textContent='Pasajeros: '+n;$('trainPercent').textContent=Math.round(n/trainCapacity(t)*100)+' % ocupado';$('trainLoad').max=trainCapacity(t);$('trainLoad').value=n;$('trainNext').textContent='Próxima parada: '+(cities[nextServiceStop(l,t)]?.name||'—');p.hidden=false
 }
 
 var panelLine=null,panelRoute='';
@@ -2146,7 +2293,7 @@ function updateLinePanel(){
   updateTrainPanel();const p=$('linePanel'),l=lines[selected];p.hidden=homeOpen||!l;if(p.hidden){
     panelLine=null;$('linePalette').hidden=true;return
   }
-  const edit=$('lineEdit');if(panelLine!==l||document.activeElement!==edit)edit.value=l.name||(national()?'L'+(selected+1):'C-'+(selected+1));$('lineEndpoints').textContent=circular(l)?' (Loop)':' ('+l.stops.filter((id,j)=>j===0||j===l.stops.length-1||hub(id)).map(id=>cities[id].name).join(' - ')+')';$('lineSwatch').style.background=lineColor(selected);$('lineStops').textContent=new Set(l.stops).size+' est.';$('lineStops').title=new Set(l.stops).size+' estaciones';$('linePassengers').textContent=l.trains.reduce((n,t)=>n+t.on.length,0)+' pas.';$('linePassengers').title=l.trains.reduce((n,t)=>n+t.on.length,0)+' pasajeros en tránsito';$('lineTrains').textContent=l.trains.length+' trenes';$('lineTrains').title=l.trains.length+' trenes';let key=selected+':'+lines.map((r,k)=>r.stops.join(',')+':'+lineColor(k)).join('|');if(panelLine!==l||panelRoute!==key){
+  const edit=$('lineEdit');if(panelLine!==l||document.activeElement!==edit)edit.value=l.name||(national()?'L'+(selected+1):'C-'+(selected+1));$('lineEndpoints').textContent=circular(l)?' (Loop)':' ('+l.stops.filter((id,j)=>j===0||j===l.stops.length-1||hub(id)).map(id=>cities[id].name).join(' - ')+')';$('lineSwatch').style.background=lineColor(selected);$('lineStops').textContent=new Set(l.stops).size+' est.';$('lineStops').title=new Set(l.stops).size+' estaciones';$('linePassengers').textContent=l.trains.reduce((n,t)=>n+t.on.length,0)+' pas.';$('linePassengers').title=l.trains.reduce((n,t)=>n+t.on.length,0)+' pasajeros en tránsito';$('lineTrains').textContent=l.trains.length+' trenes'+(l.trains.some(t=>t.express)?' · '+l.trains.filter(t=>t.express).length+' exprés':'');$('lineTrains').title=l.trains.length+' trenes';let key=selected+':'+lines.map((r,k)=>r.stops.join(',')+':'+lineColor(k)).join('|');if(panelLine!==l||panelRoute!==key){
     $('lineDiagram').style.setProperty('--route',lineColor(selected));$('lineDiagram').innerHTML=routeStops(l,selected);panelRoute=key
   }
   panelLine=l;
@@ -2267,11 +2414,11 @@ fetch('data/mini_railway_scores.json').then(r=>{
 }
 );
 window.MiniRailwayBridge={
-  switchRecordProfile,mergeVictories,getVictories:victories,mergeCloudRecords:records=>mergeRecords({
+    switchRecordProfile,mergeVictories,getVictories:victories,mergeStars,getStars,refreshStarAverages,mergeCloudRecords:records=>mergeRecords({
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.96'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'0.98'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{

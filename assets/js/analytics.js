@@ -1936,6 +1936,29 @@ async function importGuestRecords() {
 }
 
 
+let starSyncPromise=null;
+async function syncStars(){
+  const uid=userId;
+  if(!uid||getConsent()==='no'||!navigator.onLine)return;
+  if(starSyncPromise){await starSyncPromise;return syncStars()}
+  starSyncPromise=(async()=>{
+    const db=await getClient(), bridge=window.MiniRailwayBridge;
+    const {data,error}=await db.rpc('get_my_map_stars');
+    if(error)throw error;
+    if(uid!==userId||getConsent()==='no')return;
+    bridge?.mergeStars?.(Object.fromEntries((data||[]).map(r=>[r.map_id,Number(r.stars)])));
+    const remote=Object.fromEntries((data||[]).map(r=>[r.map_id,Number(r.stars)]));
+    for(const [map,stars] of Object.entries(bridge?.getStars?.()||{})){
+      if(uid!==userId||getConsent()==='no')return;
+      if(stars>0&&stars>(remote[map]||0)){
+        const result=await db.rpc('save_my_map_stars',{p_map_id:map,p_stars:stars});
+        if(result.error)throw result.error;
+      }
+    }
+  })();
+  try{return await starSyncPromise}finally{starSyncPromise=null}
+}
+
 window.MiniRailwayCloud = {
 
 
@@ -1952,7 +1975,13 @@ window.MiniRailwayCloud = {
   }
 
     ),
-  accountGoogle, accountEmail, logout, importGuestRecords, accountError,
+  accountGoogle, accountEmail, logout, importGuestRecords, accountError, syncStars,
+  async getMapScoreAverages(){
+    const db=await getClient();
+    const {data,error}=await db.rpc('get_map_score_averages');
+    if(error)throw error;
+    return data||[];
+  },
   async getPersonalRanks() {
 
 
@@ -2060,6 +2089,9 @@ window.MiniRailwayCloud = {
 ;
 
 
+window.dispatchEvent(new CustomEvent('mr:cloud-ready'));
+window.addEventListener('mr:account-changed',()=>{if(userId&&getConsent()!=='no')syncStars().catch(console.warn)});
+window.addEventListener('online',()=>syncStars().catch(console.warn));
 acceptNode?.addEventListener('click', () => window.MiniRailwayCloud.enableAnalytics());
 
 
@@ -2211,7 +2243,7 @@ setInterval(() => {
 
          if(!initialized)initializeCloud(); else {
 
-            syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn)
+            syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);syncStars().catch(console.warn)
     
     }
 

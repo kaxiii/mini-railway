@@ -2,17 +2,17 @@
 <html lang="es">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mini RailWay 0.96</title>
+  <title>Mini RailWay 0.98</title>
   <meta name="description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <!-- Etiquetas Open Graph (WhatsApp, Facebook, Discord, LinkedIn, Telegram) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mini RailWay 0.96">
+  <meta property="og:title" content="Mini RailWay 0.98">
   <meta property="og:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta property="og:url" content="https://github.io">
   <meta property="og:image" content="https://github.io">
   <!-- Etiquetas para X (Twitter) -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Mini RailWay 0.96">
+  <meta name="twitter:title" content="Mini RailWay 0.98">
   <meta name="twitter:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta name="twitter:image" content="https://github.io">
   <link rel="manifest" href="manifest.webmanifest">
@@ -136,7 +136,16 @@
                                                     </svg>
                                                     <span class="depotPrice">50.000 €</span>
                                                   </button>
-                                                  <button id="wagonToken" title="Arrastra sobre un tren para añadir 120 plazas">
+                                                  <button id="expressToken" title="Tren exprés: arrastra a una línea con dos estaciones cuadradas como mínimo, o pulsa con la línea seleccionada" aria-label="Comprar tren exprés">
+                                                <svg width="44" height="24" viewBox="0 0 44 24" aria-hidden="true">
+                                                  <path d="M4 3H29Q40 3 42 12Q40 21 29 21H4Q1 21 1 17V7Q1 3 4 3Z" fill="#263c46"/>
+                                                  <path d="M8 7H29V17H8Z" fill="#c5e0e8"/>
+                                                  <text x="18" y="15.3" font-size="10" font-weight="900" text-anchor="middle" fill="#263c46">E</text>
+                                                  <path d="m31 7 6 5-6 5" stroke="white" fill="none" stroke-width="2"/>
+                                                </svg>
+                                                <span class="depotPrice">50.000 €</span>
+                                              </button>
+                                              <button id="wagonToken" title="Arrastra sobre un tren para añadir 120 plazas">
                                                     <svg width="36" height="22" viewBox="0 0 36 22">
                                                       <rect x="2" y="3" width="32" height="16" rx="1" fill="#263c46"/>
                                                         <path d="M6 7H30M6 15H30" stroke="#c5e0e8" stroke-width="3" stroke-dasharray="5 2"/>
@@ -256,16 +265,16 @@
                                                           </div>
                                                           <p>Arrastra desde cualquier ciudad a otra para crear una línea. Pulsa una vía para seleccionarla, editar su nombre y consultar sus paradas.</p>
                                                           <p>Arrastra los extremos para ampliar la ruta; tira hacia atrás para quitar una parada. Si quitas el último tramo, desaparece la línea.</p>
-                                                          <p>Arrastra un tren desde el depósito hasta una vía. Pulsa una ciudad para consultar sus pasajeros y destinos.</p>
-                                                          <p>Rueda: zoom · Arrastra el fondo: mover · Espacio: pausa · Escape: cerrar o deseleccionar · Ctrl+Z: deshacer.</p>
-                                                          <p>Relleno verde: 0–39 pasajeros; naranja: 40–99; rojo: 100–199; granate: 200 o más. Los cuadrados son ciudades principales; el grosor del borde circular indica su categoría.</p>
+                                                          <p>Arrastra un tren desde el depósito hasta una vía, o pulsa su icono con una línea seleccionada. El tren exprés (E) cuesta 50.000 € y solo para en estaciones cuadradas; la línea debe tener al menos dos distintas. En líneas abiertas circula entre la primera y la última estación cuadrada. Los trenes normales siguen parando en todas.</p>
+                                                          <p>Tarifa: 8 € + 1 € por km aproximado en línea recta entre origen y destino, redondeada al euro. Se cobra al llegar al destino, una sola vez, aunque haya transbordos. Los retrasos descuentan el 10 % de la tarifa.</p><p>Móvil: arrastra el fondo con un dedo para mover el mapa; pellizca con dos dedos para acercar o alejar. Rueda: zoom · Arrastra el fondo: mover · Espacio: pausa · Escape: cerrar o deseleccionar · Ctrl+Z: deshacer.</p>
+                                                          <p>Relleno verde: 0–49 pasajeros; naranja: 50–99; rojo: 100–150; granate: más de 150. Los cuadrados son ciudades principales; el grosor del borde circular indica su categoría.</p>
                                                           <p>Cercanías: hasta 7 líneas. Larga distancia: líneas ilimitadas.</p>
                                                         </article>
                                                       </div>
                                                       <div id="trainGhost" hidden>
                                                         <svg viewBox="-19 -10 38 20">
                                                           <path id="ghostBody" d="M-13.6 -7.2 H6.4 Q15.2 -7.2 16.8 0 Q15.2 7.2 6.4 7.2 H-13.6 Q-16 7.2 -16 4 V-4 Q-16 -7.2 -13.6 -7.2Z" fill="#263c46" stroke="white" stroke-width="2"/>
-                                                            <rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8"/>
+                                                            <rect x="-10.4" y="-4" width="16.8" height="8" fill="#c5e0e8"/><text id="ghostExpress" x="-2" y="2.7" text-anchor="middle" font-size="7.5" font-weight="900" fill="#172326" style="display:none">E</text>
                                                             </svg>
                                                           </div>
                                                           <section id="trainPanel" hidden>
@@ -469,7 +478,7 @@
                                                                                                                                                                                                               <button id="privacyHome" aria-controls="cloudConsent" aria-expanded="false">Privacidad</button>
                                                                                                                                                                                                               <button id="adminHome" onclick="location.href='./admin.html'">Administración</button>
                                                                                                                                                                                                               <button id="themeHome" onclick="toggleNight()">☾ Modo nocturno</button>
-                                                                                                                                                                                                              <span id="gameVersion">v0.96</span>
+                                                                                                                                                                                                              <span id="gameVersion">v0.98</span>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <div id="updateStatus" role="status" hidden>
                                                                                                                                                                                                             </div>

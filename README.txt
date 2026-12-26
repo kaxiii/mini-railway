@@ -1,3 +1,23 @@
+VERSIÓN 0.98 — ESTRELLAS, PERFIL Y AVISO DE SATURACIÓN
+
+IMPORTANTE: ejecuta docs/sql/stars_v098.sql en Supabase SQL Editor y publica todos los archivos. Crea una función pública de medias agregadas y un registro privado de estrellas por cuenta. Sin esta migración no se consultan las medias mundiales ni se sincronizan las estrellas entre dispositivos.
+
+Cada partida clásica ganada o perdida se compara con la media mundial del mismo mapa, calculada a partir de partidas clásicas terminadas (se excluyen abandonadas y creativas). La media se fija al empezar la partida; sin registros se usa 15.000. Una puntuación positiva alcanza 1, 2 o 3 estrellas a partir del 80 %, 110 % y 180 % de la media. Se conserva el máximo de cada mapa. Las estrellas ya ganadas no disminuyen si la media cambia. Las partidas creativas y abandonadas no otorgan estrellas.
+
+Sin conexión o sin la función SQL se usa la última media guardada; si no existe se usan 15.000 como referencia provisional. Al reconectar se sincroniza el máximo local si el jugador acepta la sincronización. Los récords antiguos no generan estrellas retroactivamente porque no conocemos la media que existía al conseguirlos. El JSON de récords incluye estrellas opcionales y sigue aceptando versiones anteriores.
+
+Mi cuenta incluye un gráfico de resultados y el total de estrellas de sus mapas. Se muestran las partidas abandonadas y en curso por separado cuando existen. Cuando quedan cinco segundos de saturación, el mapa vuelve a centrarse en la estación, además del aviso original.
+
+VERSIÓN 0.97 — TARIFAS POR DISTANCIA, TRENES EXPRÉS Y MAPA TÁCTIL
+
+La tarifa por pasajero se cobra una vez al llegar al destino: 8 € + 1 € por km aproximado en línea recta entre origen y destino (redondeado al euro), usando las coordenadas del juego. Un transbordo o un rodeo no aumenta la tarifa. La multa por retraso es el 10 % del billete, redondeada al euro.
+
+Nuevo tren exprés (E) en el depósito: 50.000 €, con la misma capacidad que un tren normal. Solo admite líneas con al menos dos estaciones cuadradas distintas. Circula por la vía existente, sin parar en estaciones circulares; en líneas abiertas opera entre la primera y la última estación cuadrada, y en circuitos completa el recorrido. Pueden coexistir trenes normales y exprés en la misma línea. La búsqueda de rutas distingue ambos servicios. Las modificaciones que dejen una línea activa con exprés y menos de dos estaciones cuadradas se bloquean; se permite eliminar toda la línea.
+
+En móvil, arrastra el fondo del mapa con un dedo para desplazarlo, y usa dos dedos para hacer zoom. Se conservan el arrastre de estaciones/vías y la compra por arrastre de trenes y vagones.
+
+No requiere migraciones SQL nuevas. Conserva todos los archivos y carpetas al publicar; se actualiza la caché PWA a v97.
+
 VERSIÓN 0.96 — INDICADOR DE SATURACIÓN
 
 El aro es más pequeño, con el tiempo en la parte superior y el nombre de la ciudad por encima.

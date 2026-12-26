@@ -4039,3 +4039,15 @@ html.night #home #choices .map-card.map-card-won {
   border: 3px solid #c69324 !important;
   box-shadow: 0 0 0 1px #f4d676, 0 3px 12px #263c4626;
 }
+
+/* 0.97 — Tren exprés en el mismo depósito, también en pantallas estrechas. */
+#expressToken { touch-action:none; cursor:grab; }
+@media(max-width:700px){
+  #depot #expressToken {font-size:10px;gap:3px;}
+  #depot #expressToken svg {width:30px;}
+  #depot button {padding:2px 4px!important;}
+}
+/* Estrellas obtenidas en cada mapa y en la partida actual. */
+#home .map-score .map-stars{color:#b77906;font-size:17px;font-weight:800;letter-spacing:2px;white-space:nowrap;line-height:1.05}
+.result-stars{color:#c38918;font-size:30px;line-height:1.2;letter-spacing:4px;text-align:center}
+html.night #home .map-score .map-stars{color:#f3c35a}

@@ -36,6 +36,30 @@ const metric=(label,value,detail)=>{
 }
 ;
 
+function renderGamesChart(rows){
+  const counts=[
+    ['Ganadas',rows.filter(r=>r.outcome==='victory').length,'#28875c'],
+    ['Perdidas',rows.filter(r=>r.outcome==='defeat').length,'#ca574d'],
+    ['Abandonadas',rows.filter(r=>r.outcome==='abandoned').length,'#d99a31'],
+    ['En curso u otras',rows.filter(r=>!['victory','defeat','abandoned'].includes(r.outcome)).length,'#78919a']
+  ];
+  const total=rows.length,root=$('gamesChart');root.replaceChildren();
+  const chart=document.createElement('div');chart.className='games-pie';
+  chart.setAttribute('role','img');chart.setAttribute('aria-label',`Partidas jugadas: ${total}. `+counts.map(([name,n])=>`${name}: ${n}`).join(', '));
+  let pos=0;const segments=counts.filter(([,n])=>n>0).map(([,n,color])=>{let start=pos;pos+=100*n/total;return `${color} ${start}% ${pos}%`});
+  chart.style.background=segments.length?`conic-gradient(${segments.join(',')})`:'#e1e9e5';
+  const middle=document.createElement('div');middle.className='games-total';
+  const number=document.createElement('strong');number.textContent=total.toLocaleString('es-ES');
+  const label=document.createElement('span');label.textContent='partidas';middle.append(number,label);chart.append(middle);
+  const legend=document.createElement('ul');legend.className='games-legend';
+  for(const [name,n,color] of counts){
+    if(!n&&name==='En curso u otras')continue;
+    const item=document.createElement('li'),dot=document.createElement('i'),text=document.createElement('span'),value=document.createElement('strong');
+    dot.style.background=color;text.textContent=name;value.textContent=n.toLocaleString('es-ES');item.append(dot,text,value);legend.append(item);
+  }
+  root.append(chart,legend);
+}
+
 async function load(){
   try{
     const {
@@ -54,6 +78,12 @@ async function load(){
     $('name').textContent=user.user_metadata?.full_name||user.user_metadata?.name||'No disponible';
     $('gameName').value=user.user_metadata?.game_name||'';
     if(localStorage.getItem('miniRailway.cloudConsent.v1')==='no'){
+      await window.MiniRailwayMapsReady;
+      let totalStars=0;
+      for(const id of Object.keys(scenarios)){
+        try{totalStars+=Math.min(3,Math.max(0,Number(localStorage.getItem('miniRailway.profileStars.'+user.id+'.'+id))||0))}catch{}
+      }
+      $('stats').replaceChildren(metric('Estrellas conseguidas',totalStars,'Guardadas en este dispositivo'));
       $('statsStatus').textContent='La sincronización está desactivada. Actívala en Privacidad para consultar y registrar estadísticas.';
       return
     }
@@ -70,9 +100,22 @@ async function load(){
     }
     const best=rows.filter(r=>r.outcome!=='abandoned'&&Number(r.passengers_transported)>0)
       .reduce((current,row)=>!current||Number(row.passengers_transported)>Number(current.passengers_transported)?row:current,null);
-    const values=[['Partidas jugadas',rows.length],['Partidas ganadas',rows.filter(r=>r.outcome==='victory').length],['Partidas perdidas',rows.filter(r=>r.outcome==='defeat').length],['Mayor puntuación',best?Number(best.passengers_transported):0],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
+    renderGamesChart(rows);
+    const values=[['Mayor puntuación',best?Number(best.passengers_transported):0],['Pasajeros transportados',rows.reduce((n,r)=>n+(Number(r.passengers_transported)||0),0)],['Pasajeros retrasados',rows.reduce((n,r)=>n+(Number(r.delayed_passengers)||0),0)]];
     const bestMetric=metric('Mayor puntuación',best?Number(best.passengers_transported):0,best?'Cargando mapa…':'Sin puntuación registrada');
     $('stats').replaceChildren(...values.map(([k,v])=>k==='Mayor puntuación'?bestMetric:metric(k,v)));
+    await window.MiniRailwayMapsReady;
+    const localStars={};
+    for(const id of Object.keys(scenarios)){
+      try{localStars[id]=Math.min(3,Math.max(0,Number(localStorage.getItem('miniRailway.profileStars.'+user.id+'.'+id))||0))}catch{}
+    }
+    let starDetail='Mejor resultado de cada mapa';
+    try{
+      const {data:starRows,error:starError}=await db.rpc('get_my_map_stars');
+      if(starError)throw starError;
+      for(const row of starRows||[])if(Object.hasOwn(scenarios,row.map_id))localStars[row.map_id]=Math.max(localStars[row.map_id]||0,Number(row.stars)||0);
+    }catch(error){starDetail='Solo estrellas guardadas en este dispositivo; sincronización no disponible'}
+    $('stats').append(metric('Estrellas conseguidas',Object.values(localStars).reduce((a,b)=>a+b,0),starDetail));
     if(best){
       await window.MiniRailwayMapsReady;
       const mapName=typeof scenarios!=='undefined'&&scenarios[best.map_id]?.name;

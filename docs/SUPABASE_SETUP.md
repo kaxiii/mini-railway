@@ -1,3 +1,7 @@
+## Versión 0.98: medias y estrellas
+
+Ejecuta `docs/sql/stars_v098.sql` en Supabase SQL Editor después de instalar las tablas base. Proporciona la media agregada por mapa y guarda el máximo de estrellas por usuario. El cálculo depende de las partidas sincronizadas, que incluyen los valores suministrados por el cliente; no proporciona verificación antifraude. Sin la migración la sincronización de estrellas y las medias mundiales no estarán disponibles.
+
 # Mini RailWay 0.89 — archivos organizados
 
 Los scripts SQL se encuentran en `docs/sql/` y la configuración del cliente en `assets/js/supabase-config.js`. Mantén todas las carpetas al publicar. No hay migración nueva; para clasificación son necesarios los scripts anteriores si aún no están instalados. Las partidas abandonadas futuras no actualizan récords y guardan cero como puntuación de sesión.
