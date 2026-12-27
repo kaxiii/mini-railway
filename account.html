@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#182a32">
+    <title>Mi cuenta · Mini RailWay</title>
+    <link rel="stylesheet" href="./assets/css/account.css">
+  </head>
+  <body data-maps-only>
+    <main class="wrap">
+      <header>
+        <div>
+          <h1>Mi cuenta</h1>
+          <span class="muted">Mini RailWay · perfil personal</span>
+        </div>
+        <a href="./index.html">← Volver al juego</a>
+      </header>
+      <p id="status" role="status">Cargando tu cuenta…</p>
+      <div id="content" hidden>
+        <section class="panel">
+          <h2>Tus datos</h2>
+          <div class="profile">
+            <div>
+              <span class="label">Correo</span>
+              <span class="value" id="email">
+              </span>
+            </div>
+            <div>
+              <span class="label">Nombre</span>
+              <span class="value" id="name">
+              </span>
+            </div>
+            <div>
+              <label class="label" for="gameName">Nombre para el juego</label>
+              <input id="gameName" maxlength="32" autocomplete="nickname" placeholder="Elige un nombre">
+            </div>
+            <div>
+              <label class="label" for="profilePhone">Teléfono (opcional)</label>
+              <input id="profilePhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Número de teléfono">
+            </div>
+            <div>
+              <label class="label" for="profileAge">Edad (opcional)</label>
+              <input id="profileAge" type="number" min="0" max="120" step="1" inputmode="numeric" placeholder="Edad en años">
+            </div>
+          </div>
+          <div class="actions">
+            <button id="save">Guardar perfil</button>
+            <button id="importGuestProfile" class="secondary" type="button" hidden>Importar récords del invitado</button>
+            <button id="logout" class="secondary">Cerrar sesión</button>
+          </div>
+          <p class="muted">El nombre para el juego y, si no lo configuras, el nombre del perfil se muestran públicamente en la clasificación.</p>
+          <p class="muted">El teléfono y la edad son opcionales y se guardan en tu cuenta. El teléfono no aparece en la clasificación ni en administración. Si indicas tu edad, podrá incluirse en estadísticas agregadas por tramos en el panel de administración. Puedes borrar ambos datos cuando quieras.</p>
+        </section>
+        <section class="panel">
+          <h2>Estadísticas personales</h2>
+          <p class="muted">Partidas sincronizadas de esta cuenta, incluidos todos los modos. Las partidas no sincronizadas no aparecen aquí.</p>
+          <div id="gamesChart" class="games-chart" aria-label="Resultados de las partidas"></div>
+          <div class="grid" id="stats">
+          </div>
+          <p id="statsStatus" class="muted" role="status">
+          </p>
+        </section>
+      </div>
+    </main>
+    <script src="./assets/js/i18n.js"></script>
+<script src="./assets/js/map-registry.js"></script>
+    <script src="./assets/js/maps-manifest.js"></script>
+    <script src="./assets/js/map-loader.js"></script>
+    <script type="module" src="./assets/js/account-1.js">
+    </script>
+  </body>
+</html>
