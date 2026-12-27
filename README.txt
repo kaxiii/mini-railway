@@ -6,7 +6,7 @@ OBJETIVO
 Construye y gestiona una red ferroviaria que transporte pasajeros entre las ciudades. Vigila la demanda, el presupuesto y la saturación de las estaciones. Tu puntuación es el número de pasajeros transportados.
 
 EMPEZAR UNA PARTIDA
-1. Elige Clásico o Creativo. En Clásico gestionas el presupuesto y desbloqueas estaciones progresivamente. Para jugar en Creativo debes ganar previamente ese mapa en Clásico.
+1. Elige Clásico o Creativo. En Clásico gestionas el presupuesto y desbloqueas estaciones progresivamente. Al principio solo está disponible el primer mapa. Una estrella abre el siguiente mapa de la misma región y modalidad; dos estrellas abren el primer mapa de la siguiente región. Al terminar las regiones de Cercanías, la progresión continúa en Larga distancia. Tres estrellas desbloquean ese mapa en Creativo. Los desbloqueos son permanentes, aunque después baje el número de estrellas.
 2. Elige Cercanías o Larga distancia y selecciona un mapa. En Clásico empiezas con la ciudad principal y otras dos estaciones; las demás aparecen con el paso del tiempo.
 3. Conecta estaciones y añade trenes para llevar a los pasajeros a sus destinos.
 
@@ -19,7 +19,7 @@ CONSTRUIR Y GESTIONAR LÍNEAS
 - En Cercanías puedes construir hasta siete líneas. En Larga distancia no hay ese límite.
 
 PASAJEROS, TARIFAS Y DINERO
-Los pasajeros esperan en las estaciones y pueden hacer transbordos entre líneas. Pulsa una ciudad para consultar sus destinos y conexiones. Usa «Mostrar flujos de pasajeros» para ver hasta cinco destinos con más personas esperando: las líneas más gruesas representan más pasajeros. Puedes activar o desactivar la capa con el botón Flujos y elegir otra ciudad. La tarifa es de 8 € más 1 € por cada kilómetro aproximado en línea recta entre origen y destino, redondeada al euro. Se cobra una vez al llegar, aunque haya transbordos. Los ingresos se distribuyen entre las líneas utilizadas según la distancia recorrida en cada una. Los retrasos conllevan una penalización del 10 % del billete, asignada a la línea que completa el viaje.
+Los pasajeros esperan en las estaciones y pueden hacer transbordos entre líneas. Pulsa una ciudad para consultar sus destinos y conexiones. Activa el botón Flujos y elige una ciudad para ver hasta cinco destinos con más personas esperando: las líneas más gruesas representan más pasajeros. En la ficha se muestran los pasajeros agrupados por la primera línea de su trayecto. La tarifa es de 8 € más 1 € por cada kilómetro aproximado en línea recta entre origen y destino, redondeada al euro. Se cobra una vez al llegar, aunque haya transbordos. Los ingresos se distribuyen entre las líneas utilizadas según la distancia recorrida en cada una. Los retrasos conllevan una penalización del 10 % del billete, asignada a la línea que completa el viaje.
 
 La construcción de vías, la compra de trenes y vagones y el mantenimiento consumen presupuesto. Abre Finanzas para consultar ingresos, gastos y balance. La capa de demanda ayuda a detectar zonas con más pasajeros.
 

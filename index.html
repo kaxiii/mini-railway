@@ -2,17 +2,17 @@
 <html lang="es">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mini RailWay 1.05</title>
+  <title>Mini RailWay 1.06</title>
   <meta name="description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <!-- Etiquetas Open Graph (WhatsApp, Facebook, Discord, LinkedIn, Telegram) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mini RailWay 1.05">
+  <meta property="og:title" content="Mini RailWay 1.06">
   <meta property="og:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta property="og:url" content="https://github.io">
   <meta property="og:image" content="https://github.io">
   <!-- Etiquetas para X (Twitter) -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Mini RailWay 1.05">
+  <meta name="twitter:title" content="Mini RailWay 1.06">
   <meta name="twitter:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta name="twitter:image" content="https://github.io">
   <link rel="manifest" href="manifest.webmanifest">
@@ -305,29 +305,22 @@
                                                           </section>
                                                         </main>
                                                         <div id="stationModal" hidden>
-                                                          <article role="dialog" aria-modal="true" aria-labelledby="stationTitle">
-                                                            <div class="modalhead">
-                                                              <div class="static-style-6" id="stationCapacity">
+                                                          <article class="station-card" role="dialog" aria-modal="true" aria-labelledby="stationTitle">
+                                                            <div class="modalhead station-overview">
+                                                              <div class="static-style-6" id="stationCapacity"></div>
+                                                              <div class="station-heading">
+                                                                <h2 id="stationTitle"></h2>
+                                                                <div id="stationLines" class="station-line-groups" aria-label="Pasajeros por línea"></div>
                                                               </div>
-                                                              <h2 class="static-style-7" id="stationTitle">
-                                                              </h2>
                                                               <button id="closeStation" aria-label="Cerrar">×</button>
                                                             </div>
-                                                            <p id="stationTotal">
-                                                            </p>
-                                                            <button id="stationFlows" type="button">Mostrar flujos de pasajeros</button>
-                                                            <p class="flow-explanation">Muestra los destinos con más pasajeros esperando en esta estación.</p>
-                                                            <table>
-                                                              <thead>
-                                                                <tr>
-                                                                  <th>Destino</th>
-                                                                  <th>Pasajeros</th>
-                                                                  <th>Conexiones</th>
-                                                                </tr>
-                                                              </thead>
-                                                              <tbody id="stationRows">
-                                                              </tbody>
-                                                            </table>
+                                                            <p id="stationTotal"></p>
+                                                            <div class="station-table-scroll" tabindex="0" aria-label="Destinos de pasajeros">
+                                                              <table>
+                                                                <thead><tr><th>Destino</th><th>Pasajeros</th><th>Conexiones</th></tr></thead>
+                                                                <tbody id="stationRows"></tbody>
+                                                              </table>
+                                                            </div>
                                                           </article>
                                                         </div>
                                                         <section id="home">
@@ -403,7 +396,7 @@
                                                                                                             <div id="railTypes" hidden>
                                                                                                             </div>
                                                                                                             <button id="backModes" hidden onclick="backHomeStep()">← Volver</button>
-                                                                                                            <div id="choices" hidden>
+                                                                                                            <p id="progressionSyncStatus" hidden>Desbloqueos guardados en este dispositivo; sincronización no disponible.</p><div id="choices" hidden>
                                                                                                             </div>
                                                                                                             <div class="home-shortcuts">
                                                                                                               <button id="worldBoardHome" class="shortcut-card" onclick="location.href='./leaderboard.html'">
@@ -496,7 +489,7 @@
                                                                                                                                                                                                               <button id="adminHome" onclick="location.href='./admin.html'">Administración</button>
                                                                                                                                                                                                               <button id="themeHome" onclick="toggleNight()">☾ Modo nocturno</button>
                                                                                                                                                                                                               <button id="soundHome" type="button" aria-pressed="true">🔊 Sonido activado</button>
-                                                                                                                                                                                                              <span id="gameVersion">v1.05</span>
+                                                                                                                                                                                                              <span id="gameVersion">v1.06</span>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <div id="updateStatus" role="status" hidden>
                                                                                                                                                                                                             </div>
@@ -604,7 +597,7 @@
                                                                                                                                                                                                                 <p id="defeatCity">
                                                                                                                                                                                                                 </p>
                                                                                                                                                                                                                 <p id="defeatScore">
-                                                                                                                                                                                                                </p>
+                                                                                                                                                                                                                </p><div id="creativeUnlockedDefeat" class="creative-unlocked" hidden>🔓 Mapa desbloqueado en Creativo</div>
                                                                                                                                                                                                                 <div id="defeatSummary"></div>
                                                                                                                                                                                                                 <button onclick="showHome()">Volver al menú</button>
                                                                                                                                                                                                               </article>

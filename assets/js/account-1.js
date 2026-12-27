@@ -231,6 +231,15 @@ $('importGuestProfile').onclick=async()=>{
       try{localStorage.setItem('miniRailway.profileRecord.'+user.id+'.'+id,String(best))}catch{}
       imported++;
     }
+    const guestProgress=JSON.parse(localStorage.getItem('miniRailway.guestProgression.v1')||'null');
+    if(guestProgress){
+      const key='miniRailway.progression.v1.'+user.id,previous=JSON.parse(localStorage.getItem(key)||'{}');
+      const combined={};for(const mode of ['classic','creative'])combined[mode]=[...new Set([...(previous[mode]||[]),...(guestProgress[mode]||[])])];
+      localStorage.setItem(key,JSON.stringify(combined));
+      const rows=['classic','creative'].flatMap(mode=>combined[mode].map(map_id=>({map_id,mode})));
+      if(rows.length){const {error}=await db.rpc('save_my_map_unlocks',{p_unlocks:rows});if(error)throw error}
+      localStorage.removeItem('miniRailway.guestProgression.v1');
+    }
     localStorage.removeItem('miniRailway.guestRecords.v1');button.hidden=true;
     $('status').textContent='Récords del invitado importados: '+imported;
     updateProfileStars(true).catch(console.warn);

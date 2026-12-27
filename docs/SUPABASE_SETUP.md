@@ -186,3 +186,8 @@ Las victorias de Clásico se almacenan en el perfil local y se recuperan desde l
 ## Mini RailWay 0.80
 
 Delhi usa el identificador `delhi` en partidas, récords y clasificación. Esta versión no necesita migraciones SQL nuevas. El archivo fix_leaderboard_v79.sql incluido conserva la corrección de comillas en la columna `position`; solo debes ejecutarlo si aún no aplicaste esa reparación de la clasificación.
+
+
+### Desbloqueos permanentes (1.06)
+
+Ejecuta `docs/sql/progression_v106.sql` en el editor SQL de Supabase para habilitar la sincronización de desbloqueos. Sin esta migración se conservan únicamente en el dispositivo y en las copias JSON.

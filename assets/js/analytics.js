@@ -471,7 +471,7 @@ async function getClient() {
         if (session?.user && ['SIGNED_IN', 'USER_UPDATED'].includes(event) && getConsent() !== 'no' && !accountBusy) {
 
 
-                              syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);
+                              syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);syncProgression();
         
         
         }
@@ -639,7 +639,7 @@ async function initializeCloud() {
                         await flushPending();
         try {
 
-                     await syncPersonalWins(); 
+                     await syncPersonalWins();await syncProgression(); 
         
         }
 
@@ -774,6 +774,25 @@ async function syncPersonalWins(){
 }
 
 
+let progressionSyncPromise=null,progressionSyncAgain=false;
+async function syncProgression(){
+ if(!supabase||!userId||getConsent()==='no'||!navigator.onLine)return;
+ if(progressionSyncPromise){progressionSyncAgain=true;return progressionSyncPromise}
+ const uid=userId;
+ progressionSyncPromise=(async()=>{
+  const {data,error}=await supabase.rpc('get_my_map_unlocks');if(error)throw error;
+  if(uid!==userId||getConsent()==='no')return;
+  const remote={classic:[],creative:[]};for(const row of data||[])if(remote[row.mode])remote[row.mode].push(row.map_id);
+  const bridge=window.MiniRailwayBridge;bridge?.mergeProgression?.(remote,false);const current=bridge?.refreshProgress?.()||remote;
+  if(uid!==userId||getConsent()==='no')return;
+  const rows=['classic','creative'].flatMap(mode=>(current[mode]||[]).map(map_id=>({map_id,mode})));
+  const remoteKeys=new Set((data||[]).map(row=>row.mode+':'+row.map_id));
+  if(rows.some(row=>!remoteKeys.has(row.mode+':'+row.map_id))){const result=await supabase.rpc('save_my_map_unlocks',{p_unlocks:rows});if(result.error)throw result.error}
+  if(uid===userId){const n=document.getElementById('progressionSyncStatus');if(n)n.hidden=true}
+ })().catch(error=>{console.warn('Sincronización de desbloqueos:',error);const n=document.getElementById('progressionSyncStatus');if(n&&uid===userId)n.hidden=false}).finally(()=>{progressionSyncPromise=null;if(progressionSyncAgain){progressionSyncAgain=false;syncProgression()}});
+ return progressionSyncPromise;
+}
+window.addEventListener('mr:progression-changed',()=>{if(initialized)syncProgression()});
 async function syncPersonalRecords(){
 
 
@@ -1227,7 +1246,7 @@ window.addEventListener('online', () => {
 
      flushPending().then(()=>{
 
-        syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn)
+        syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);syncProgression()
   
   }
 
@@ -1626,6 +1645,10 @@ async function prepareAccount(mode) {
 
 
                   safeWrite(GUEST_BACKUP, backup);
+                  const savedProgress=safeRead('miniRailway.guestProgression.v1')||{};
+                  const guestProgress=window.MiniRailwayBridge?.getProgression?.()||{};
+                  for(const mode of ['classic','creative'])savedProgress[mode]=[...new Set([...(savedProgress[mode]||[]),...(guestProgress[mode]||[])])];
+                  safeWrite('miniRailway.guestProgression.v1',savedProgress);
 
 
     
@@ -1917,6 +1940,7 @@ async function importGuestRecords() {
       if (failures) throw new Error('Algunos récords no se pudieron guardar. La copia sigue disponible en este dispositivo.');
 
 
+      const guestProgress=safeRead('miniRailway.guestProgression.v1');if(guestProgress){window.MiniRailwayBridge?.mergeProgression?.(guestProgress);await syncProgression();localStorage.removeItem('miniRailway.guestProgression.v1')}
       try {
 
          localStorage.removeItem(GUEST_BACKUP);
@@ -2219,7 +2243,7 @@ setInterval(() => {
 
          if(!initialized)initializeCloud(); else {
 
-            syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn)
+            syncPersonalRecords().catch(console.warn);syncPersonalWins().catch(console.warn);syncProgression()
     
     }
 
