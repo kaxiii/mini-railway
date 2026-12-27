@@ -1,3 +1,7 @@
+## Versión 1.01: edades
+
+Ejecuta `docs/sql/age_stats_v101.sql` en Supabase SQL Editor. Crea una función pública que devuelve exclusivamente recuentos agrupados por edad declarada, sin teléfonos ni identidades, y omite grupos inferiores a cinco personas. El panel de administración es público según el diseño anterior. Teléfono y edad son opcionales y se guardan como metadatos de usuario; la edad no se incrementa automáticamente. No se modifican ni eliminan registros existentes.
+
 ## Versión 0.99: estrellas dinámicas
 
 Se utiliza la función `get_map_score_averages()` incluida en `docs/sql/stars_v098.sql`. Si ya ejecutaste la migración de 0.98, no necesitas SQL nuevo. Las estrellas se calculan a partir de los récords clásicos y la media vigente; la tabla de estrellas históricas deja de utilizarse y no se borra.

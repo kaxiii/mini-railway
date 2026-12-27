@@ -45,6 +45,7 @@ async function refresh(){
     $('dashboard').classList.remove('hidden');
     $('status').textContent='Estadísticas actualizadas correctamente.';
     renderGeo(data);
+    await renderAgeStatistics();
   }
   catch(e){
     $('dashboard').classList.add('hidden');
@@ -52,6 +53,18 @@ async function refresh(){
   }
   finally{
     busy=false
+  }
+}
+
+async function renderAgeStatistics(){
+  const box=$('ageChart');box.textContent='Cargando edades…';
+  try{
+    const {data,error}=await db.rpc('get_age_statistics');
+    if(error)throw error;
+    box.innerHTML=(data||[]).length?pie(data,'age_group','players'):'<p class="muted">No hay grupos con suficientes datos de edad.</p>';
+  }catch(error){
+    box.textContent='Estadísticas de edad no disponibles. Comprueba la conexión y ejecuta la migración SQL de edad.';
+    console.warn('Estadísticas de edad:',error.message);
   }
 }
 

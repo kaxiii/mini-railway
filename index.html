@@ -2,17 +2,17 @@
 <html lang="es">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mini RailWay 1.00</title>
+  <title>Mini RailWay 1.02</title>
   <meta name="description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <!-- Etiquetas Open Graph (WhatsApp, Facebook, Discord, LinkedIn, Telegram) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mini RailWay 1.00">
+  <meta property="og:title" content="Mini RailWay 1.02">
   <meta property="og:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta property="og:url" content="https://github.io">
   <meta property="og:image" content="https://github.io">
   <!-- Etiquetas para X (Twitter) -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Mini RailWay 1.00">
+  <meta name="twitter:title" content="Mini RailWay 1.02">
   <meta name="twitter:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta name="twitter:image" content="https://github.io">
   <link rel="manifest" href="manifest.webmanifest">
@@ -265,7 +265,7 @@
                                                           </div>
                                                           <p>Arrastra desde cualquier ciudad a otra para crear una línea. Pulsa una vía para seleccionarla, editar su nombre y consultar sus paradas.</p>
                                                           <p>Arrastra los extremos para ampliar la ruta; tira hacia atrás para quitar una parada. Si quitas el último tramo, desaparece la línea.</p>
-                                                          <p>Arrastra un tren desde el depósito hasta una vía, o pulsa su icono con una línea seleccionada. El tren exprés (E) cuesta 50.000 € y solo para en estaciones cuadradas; la línea debe tener al menos dos distintas. En líneas abiertas circula entre la primera y la última estación cuadrada. Los trenes normales siguen parando en todas.</p>
+                                                          <p>Arrastra un tren desde el depósito hasta una vía, o pulsa su icono con una línea seleccionada. El tren exprés (E) cuesta 50.000 € y para en estaciones cuadradas, aeropuertos y puertos; la línea debe tener al menos dos estaciones cuadradas distintas. En líneas abiertas circula entre la primera y la última parada exprés. Los trenes normales siguen parando en todas.</p>
                                                           <p>Tarifa: 8 € + 1 € por km aproximado en línea recta entre origen y destino, redondeada al euro. Se cobra al llegar al destino, una sola vez, aunque haya transbordos. Los retrasos descuentan el 10 % de la tarifa.</p><p>Móvil: arrastra el fondo con un dedo para mover el mapa; pellizca con dos dedos para acercar o alejar. Rueda: zoom · Arrastra el fondo: mover · Espacio: pausa · Escape: cerrar o deseleccionar · Ctrl+Z: deshacer.</p>
                                                           <p>Relleno verde: 0–49 pasajeros; naranja: 50–99; rojo: 100–150; granate: más de 150. Los cuadrados son ciudades principales; el grosor del borde circular indica su categoría.</p>
                                                           <p>Cercanías: hasta 7 líneas. Larga distancia: líneas ilimitadas.</p>
@@ -486,7 +486,7 @@
                                                                                                                                                                                                               <button id="privacyHome" aria-controls="cloudConsent" aria-expanded="false">Privacidad</button>
                                                                                                                                                                                                               <button id="adminHome" onclick="location.href='./admin.html'">Administración</button>
                                                                                                                                                                                                               <button id="themeHome" onclick="toggleNight()">☾ Modo nocturno</button>
-                                                                                                                                                                                                              <span id="gameVersion">v1.00</span>
+                                                                                                                                                                                                              <span id="gameVersion">v1.02</span>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <div id="updateStatus" role="status" hidden>
                                                                                                                                                                                                             </div>
@@ -610,6 +610,14 @@
                                                                                                                                                                                                                 </div>
                                                                                                                                                                                                                 <button onclick="showHome()">Volver al menú</button>
                                                                                                                                                                                                                 <button onclick="$('victoryModal').hidden=true;setSpeed(completionSpeed)">Seguir jugando</button>
+                                                                                                                                                                                                              </article>
+                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                            <div id="profileReminder" hidden role="dialog" aria-modal="true" aria-labelledby="profileReminderTitle" aria-describedby="profileReminderText">
+                                                                                                                                                                                                              <article>
+                                                                                                                                                                                                                <h2 id="profileReminderTitle">Guarda tu puntuación</h2>
+                                                                                                                                                                                                                <p id="profileReminderText">Tus récords de modo Clásico se guardan en este dispositivo. Vincula tu jugador a una cuenta y activa la sincronización para conservarlos en la nube y recuperarlos en otros dispositivos.</p>
+                                                                                                                                                                                                                <p>Si ya tienes una cuenta, inicia sesión y después importa los récords del invitado desde Mi cuenta.</p>
+                                                                                                                                                                                                                <div class="profile-reminder-actions"><button id="profileReminderContinue" type="button">Completar perfil</button><button id="profileReminderLater" type="button">Ahora no</button></div>
                                                                                                                                                                                                               </article>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <div id="pauseMenu" hidden>

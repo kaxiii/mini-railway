@@ -128,6 +128,9 @@ async function load(){
     $('email').textContent=user.email||'No disponible';
     $('name').textContent=user.user_metadata?.full_name||user.user_metadata?.name||'No disponible';
     $('gameName').value=user.user_metadata?.game_name||'';
+    $('profilePhone').value=user.user_metadata?.profile_phone||'';
+    $('profileAge').value=user.user_metadata?.profile_age??'';
+    try{const backup=JSON.parse(localStorage.getItem('miniRailway.guestRecords.v1')||'{}');$('importGuestProfile').hidden=!Object.values(backup).some(n=>Number.isSafeInteger(n)&&n>0)}catch{}
     if(localStorage.getItem('miniRailway.cloudConsent.v1')==='no'){
       startProfileStars(false);
       $('statsStatus').textContent='La sincronización está desactivada. Actívala en Privacidad para consultar y registrar estadísticas.';
@@ -182,6 +185,9 @@ $('save').onclick=async()=>{
     $('status').textContent='Escribe un nombre para el juego.';
     return
   }
+  const phone=$('profilePhone').value.trim(),ageText=$('profileAge').value.trim(),age=ageText===''?null:Number(ageText);
+  if(phone.length>40){$('status').textContent='El teléfono no puede superar 40 caracteres.';return}
+  if(ageText!==''&&(!Number.isInteger(age)||age<0||age>120)){$('status').textContent='Introduce una edad entera entre 0 y 120 años.';return}
   $('save').disabled=true;
   try{
     const {
@@ -189,12 +195,12 @@ $('save').onclick=async()=>{
     }
     =await db.auth.updateUser({
       data:{
-        game_name:name
+        game_name:name,profile_phone:phone||null,profile_age:age
       }
     }
     );
     if(error)throw error;
-    $('status').textContent='Nombre para el juego guardado.'
+    $('status').textContent='Perfil guardado.'
   }
   catch(e){
     $('status').textContent='No se pudo guardar: '+e.message
@@ -204,6 +210,33 @@ $('save').onclick=async()=>{
   }
 }
 ;
+
+$('importGuestProfile').onclick=async()=>{
+  if(localStorage.getItem('miniRailway.cloudConsent.v1')==='no'){
+    $('status').textContent='Activa la sincronización en Privacidad para importar los récords a la nube.';return;
+  }
+  if(!confirm(window.MiniRailwayI18n?.translate('¿Quieres importar los mejores récords del invitado guardados en este dispositivo? Se conservará la puntuación mayor de cada mapa.')||'¿Importar récords del invitado?'))return;
+  const button=$('importGuestProfile');button.disabled=true;
+  try{
+    const backup=JSON.parse(localStorage.getItem('miniRailway.guestRecords.v1')||'{}');
+    let imported=0;
+    await window.MiniRailwayMapsReady;
+    for(const [id,score] of Object.entries(backup)){
+      if(!Object.hasOwn(scenarios,id)||!Number.isSafeInteger(score)||score<=0)continue;
+      const {data:existing,error:readError}=await db.from('map_records').select('passengers').eq('user_id',user.id).eq('map_id',id).maybeSingle();
+      if(readError)throw readError;
+      const best=Math.max(score,Number(existing?.passengers)||0);
+      const {error}=await db.from('map_records').upsert({user_id:user.id,map_id:id,passengers:best,mode:'classic',updated_at:new Date().toISOString()},{onConflict:'user_id,map_id'});
+      if(error)throw error;
+      try{localStorage.setItem('miniRailway.profileRecord.'+user.id+'.'+id,String(best))}catch{}
+      imported++;
+    }
+    localStorage.removeItem('miniRailway.guestRecords.v1');button.hidden=true;
+    $('status').textContent='Récords del invitado importados: '+imported;
+    updateProfileStars(true).catch(console.warn);
+  }catch(error){$('status').textContent='No se pudieron importar todos los récords. La copia del invitado sigue en este dispositivo.'}
+  finally{button.disabled=false}
+};
 
 $('logout').onclick=async()=>{
   const {

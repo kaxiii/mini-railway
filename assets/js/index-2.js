@@ -68,7 +68,7 @@ function safeToUpdate(){
 
    const url=new URL(location.href),hash=new URLSearchParams(location.hash.slice(1));
 
-   return homeOpen&&document.getElementById('accountModal').hidden&&
+   return homeOpen&&document.getElementById('accountModal').hidden&&document.getElementById('profileReminder').hidden&&
   !document.getElementById('recordsDialog').open&&!recordFileBusy&&!recordWriteCount&&
   document.getElementById('cloudConsent').hidden&&document.getElementById('mapStats').hidden&&
   (typeof accountInFlight==='undefined'||!accountInFlight)&&

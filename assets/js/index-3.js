@@ -162,3 +162,37 @@ window.addEventListener('mr:account-message',e=>{
 }
 );
 
+
+// Tras mostrar el resultado, ofrecer vincular el invitado sin interrumpir la animación.
+let resultReminderTimer=null;
+window.addEventListener('mr:result-ready',()=>{
+  clearTimeout(resultReminderTimer);
+  resultReminderTimer=setTimeout(()=>{
+    const user=accountState().user;
+    if(user&&!user.is_anonymous)return;
+    accountEl('profileReminder').hidden=false;
+    accountEl('profileReminderContinue').focus();
+  },1700);
+});
+window.addEventListener('mr:game-start',()=>{
+  clearTimeout(resultReminderTimer);
+  accountEl('profileReminder').hidden=true;
+});
+function closeProfileReminder(){
+  accountEl('profileReminder').hidden=true;
+}
+accountEl('profileReminderLater').onclick=closeProfileReminder;
+accountEl('profileReminderContinue').onclick=()=>{
+  closeProfileReminder();
+  if(!homeOpen)showHome();
+  openAccount();
+  if(!accountEl('accountModal').hidden)selectAccountMode('link');
+};
+accountEl('profileReminder').addEventListener('click',e=>{
+  if(e.target.id==='profileReminder')closeProfileReminder();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!accountEl('profileReminder').hidden){
+    e.preventDefault();e.stopImmediatePropagation();closeProfileReminder();
+  }
+},true);

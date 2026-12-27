@@ -1,3 +1,23 @@
+VERSIÓN 1.02 — ETIQUETAS E INICIO VARIABLE
+
+Los nombres de las ciudades se dibujan por debajo de sus símbolos y por detrás de todas las estaciones; durante la saturación se mantienen bajo el aro de aviso. No interceptan los gestos del mapa y conservan la escala al hacer zoom.
+
+La capital (primera ciudad del mapa) sigue apareciendo siempre. En modo Clásico, las otras dos estaciones iniciales se eligen aleatoriamente dentro de bandas de distancia, procurando que estén más repartidas y que dos líneas iniciales de conexión dejen 100.000 € para operar. Si un mapa futuro no permite cumplir ese límite se usa la alternativa disponible. En Creativo permanecen disponibles todas las estaciones. El sistema posterior de desbloqueo conserva su radio basado en el árbol mínimo del mapa.
+
+No se requiere SQL adicional respecto a 1.01. Se actualiza la caché PWA a v102.
+
+VERSIÓN 1.01 — PERFIL, EDADES, EXPRÉS Y ESTRELLAS
+
+IMPORTANTE: ejecuta docs/sql/age_stats_v101.sql en Supabase SQL Editor y publica todos los archivos. Añade estadísticas de edad por tramos al panel público de administración; los grupos de menos de cinco personas se ocultan. La edad es declarada y no se actualiza automáticamente con los años. La función devuelve únicamente tramos y recuentos, no teléfonos ni datos individuales.
+
+Al finalizar, se ofrece a los jugadores sin cuenta vincular su perfil. Los récords se guardan en el dispositivo y se sincronizan con la nube cuando existe cuenta y está activada la sincronización. En el caso de entrar a una cuenta existente, Mi cuenta permite importar los récords locales del invitado.
+
+En Mi cuenta se puede guardar opcionalmente teléfono y edad; se puede borrar cualquier campo. Son metadatos de la cuenta en Supabase. Se informa antes de guardar de que la edad puede formar parte de estadísticas agregadas. Los datos no aparecen en la clasificación y el teléfono no aparece en administración.
+
+Las tarjetas de estadísticas personales mantienen el mismo alto y alinean las cifras. Las estrellas vacías se representan en gris; al finalizar aparecen una a una y respetan el ajuste de movimiento reducido. Las estrellas continúan siendo dinámicas según la media actual.
+
+Los trenes exprés atienden estaciones cuadradas, aeropuertos y puertos; sigue siendo necesario que la línea tenga dos estaciones cuadradas distintas. La ruta, las paradas y los extremos del servicio tienen en cuenta aeropuertos y puertos.
+
 VERSIÓN 1.00 — IDIOMAS
 
 Selector de idioma con banderas junto a Mi cuenta: español, inglés y chino simplificado. La elección se guarda en el navegador y se aplica al juego, perfil, clasificación y administración. La traducción funciona sin servicios de traducción externos; se conserva el nombre original de ciudades, mapas y jugadores. Algunos mensajes dinámicos poco frecuentes y el texto geográfico del mapa pueden permanecer en español. Se actualiza la caché PWA a v100. No requiere SQL adicional respecto a 0.99.

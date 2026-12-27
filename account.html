@@ -35,12 +35,22 @@
               <label class="label" for="gameName">Nombre para el juego</label>
               <input id="gameName" maxlength="32" autocomplete="nickname" placeholder="Elige un nombre">
             </div>
+            <div>
+              <label class="label" for="profilePhone">Teléfono (opcional)</label>
+              <input id="profilePhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Número de teléfono">
+            </div>
+            <div>
+              <label class="label" for="profileAge">Edad (opcional)</label>
+              <input id="profileAge" type="number" min="0" max="120" step="1" inputmode="numeric" placeholder="Edad en años">
+            </div>
           </div>
           <div class="actions">
-            <button id="save">Guardar nombre</button>
+            <button id="save">Guardar perfil</button>
+            <button id="importGuestProfile" class="secondary" type="button" hidden>Importar récords del invitado</button>
             <button id="logout" class="secondary">Cerrar sesión</button>
           </div>
           <p class="muted">El nombre para el juego y, si no lo configuras, el nombre del perfil se muestran públicamente en la clasificación.</p>
+          <p class="muted">El teléfono y la edad son opcionales y se guardan en tu cuenta. El teléfono no aparece en la clasificación ni en administración. Si indicas tu edad, podrá incluirse en estadísticas agregadas por tramos en el panel de administración. Puedes borrar ambos datos cuando quieras.</p>
         </section>
         <section class="panel">
           <h2>Estadísticas personales</h2>
