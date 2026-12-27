@@ -172,7 +172,7 @@ window.addEventListener('mr:result-ready',()=>{
     if(user&&!user.is_anonymous)return;
     accountEl('profileReminder').hidden=false;
     accountEl('profileReminderContinue').focus();
-  },1700);
+  },2200);
 });
 window.addEventListener('mr:game-start',()=>{
   clearTimeout(resultReminderTimer);

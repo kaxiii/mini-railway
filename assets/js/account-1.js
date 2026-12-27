@@ -64,7 +64,7 @@ const STAR_AVERAGES_KEY='miniRailway.starAverages.v1';
 let profileStarMetric=null,profileStarScores={},profileStarTimer=null,profileStarRefresh=0;
 function profileStarsForScore(score,average){
   if(!Number.isFinite(score)||score<=0||!Number.isFinite(average)||average<0)return 0;
-  return score*5>=average*9?3:score*10>=average*11?2:score*5>=average*4?1:0;
+  return score*2>average*5?4:score*5>=average*9?3:score*10>=average*11?2:score*5>=average*4?1:0;
 }
 async function updateProfileStars(allowCloud){
   const request=++profileStarRefresh;

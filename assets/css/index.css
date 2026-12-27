@@ -4097,3 +4097,34 @@ html.night #home .map-bottom > .map-stars .star-filled,html.night .result-stars 
 .profile-reminder-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
 #profileReminderContinue{background:#263c46;color:#fff}
 html.night #profileReminder article{background:#263c46;color:#f1f7f4;border-color:#536b6a}
+#soundGame .sound-icon{font-size:20px;line-height:1;letter-spacing:0}
+/* Contorno fino y homogéneo para las estrellas aún no conseguidas. */
+.map-stars .star-empty svg,.result-stars .star-empty svg{width:.9em;height:.9em;vertical-align:-.04em;overflow:visible}
+/* Diagnóstico visible al seleccionar una línea. */
+#linePanel{max-height:42dvh;overflow:auto}
+#lineInsights{margin-top:5px;border-top:1px solid #dce7df}
+#lineInsights summary{cursor:pointer;font-size:12px;font-weight:700;color:#315d55;padding:7px 2px}
+#lineInsights .stats{margin:0;padding:9px 10px}
+#lineInsights .statgrid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:6px 0}
+#lineInsights .statgrid strong{font-size:14px}
+.line-diagnostic{display:inline-block;margin:4px 0;padding:4px 9px;border-radius:20px;background:#dcece2;color:#245b46;font-weight:700}
+.stats-note{color:#5d746e;font-size:11px;line-height:1.35;margin:5px 0}
+/* Los flujos no reciben eventos; el usuario puede seguir tocando las vías y estaciones. */
+#flowLegend{position:fixed;z-index:5;left:12px;bottom:12px;display:flex;align-items:center;gap:8px;max-width:min(420px,70vw);background:#fffefa;border:1px solid #d8dfd8;border-radius:10px;padding:7px 10px;color:#68430e;box-shadow:0 3px 14px #263c4625;font-size:12px}
+#flowLegend[hidden]{display:none}
+#flowLegend button{padding:1px 6px;font-size:18px;line-height:1}
+.flow-explanation{font-size:12px;color:#5d746e}
+/* El resumen crece de forma desplazable en móviles y pantallas pequeñas. */
+#victoryModal article,#defeatModal article{width:min(720px,100%);max-width:720px;max-height:90dvh;overflow:auto}
+.game-summary{text-align:left;margin:16px 0;padding:14px;border:1px solid #dce7df;border-radius:14px;background:#f4f8f3}
+.game-summary h3{margin:0 0 10px;font-size:15px}
+.game-summary .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.game-summary .summary-card{min-width:0;background:#fffefa;border:1px solid #e1ebe4;border-radius:10px;padding:10px}
+.game-summary .summary-card span,.game-summary .summary-card small{display:block;color:#637a73;font-size:11px;line-height:1.35}
+.game-summary .summary-card strong{display:block;color:#244a3f;font-size:15px;line-height:1.25;margin:4px 0;overflow-wrap:anywhere}
+.game-summary p{margin:10px 0 0;font-size:11px;color:#5d746e;line-height:1.4}
+html.night .game-summary{background:#324440;border-color:#536b60}
+html.night .game-summary .summary-card{background:#263c38;border-color:#536b60}
+html.night .game-summary .summary-card strong,html.night .game-summary .summary-card span,html.night .game-summary .summary-card small,html.night .game-summary p{color:#edf4ee}
+html.night #flowLegend{background:#263c46;border-color:#536b6a;color:#fff}
+@media(max-width:700px){#linePanel{max-height:38dvh}#lineInsights .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#flowLegend{bottom:56px;max-width:80vw}#victoryModal article,#defeatModal article{padding:18px}.game-summary .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

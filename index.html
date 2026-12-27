@@ -2,17 +2,17 @@
 <html lang="es">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mini RailWay 1.02</title>
+  <title>Mini RailWay 1.04</title>
   <meta name="description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <!-- Etiquetas Open Graph (WhatsApp, Facebook, Discord, LinkedIn, Telegram) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mini RailWay 1.02">
+  <meta property="og:title" content="Mini RailWay 1.04">
   <meta property="og:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta property="og:url" content="https://github.io">
   <meta property="og:image" content="https://github.io">
   <!-- Etiquetas para X (Twitter) -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Mini RailWay 1.02">
+  <meta name="twitter:title" content="Mini RailWay 1.04">
   <meta name="twitter:description" content="Construye y gestiona tu propia red ferroviaria minimalista.">
   <meta name="twitter:image" content="https://github.io">
   <link rel="manifest" href="manifest.webmanifest">
@@ -99,6 +99,8 @@
                           </svg>
                           <span>Noche</span>
                         </button>
+                        <button id="soundGame" type="button" class="toolTile" aria-pressed="true" aria-label="Sonido activado" title="Sonido activado"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-label">Sonido</span></button>
+                        <button id="flowToggle" type="button" class="toolTile" aria-pressed="false" title="Flujos de pasajeros" aria-label="Flujos de pasajeros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 11 17 6M7 13l10 5"/></svg><span>Flujos</span></button>
                         <button id="heat" class="toolTile" aria-label="Capa de demanda" onclick="toggleHeat()" title="Capa de demanda">
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" fill="#df891d" opacity=".35"/>
@@ -164,6 +166,7 @@
                                                   <main>
                                                     <svg id="map" viewBox="-45 -215 900 940">
                                                     </svg>
+                                                    <div id="flowLegend" hidden role="status"><span id="flowLegendText"></span><button id="closeFlowLegend" type="button" aria-label="Ocultar flujos">×</button></div>
                                                     <div class="hint">
                                                       <span id="hintRegion">VALÈNCIA · ÁREA METROPOLITANA</span>
                                                       <br>Arrastra ciudades para construir · Fondo para mover · Rueda para zoom · Espacio: pausa / continuar</div>
@@ -196,7 +199,7 @@
                                                         <h3>Ingresos por línea</h3>
                                                         <div id="financeRows">
                                                         </div>
-                                                        <small>Importes acumulados desde el inicio. El balance neto no incluye el presupuesto inicial. Los ingresos se asignan a la línea que completa el viaje.</small>
+                                                        <small>Importes acumulados desde el inicio. El balance neto no incluye el presupuesto inicial. Los ingresos de cada viaje se reparten entre las líneas utilizadas según la distancia recorrida.</small>
                                                       </article>
                                                     </div>
                                                     <div id="networkModal" hidden>
@@ -256,6 +259,7 @@
                                                         </div>
                                                         <div id="lineDiagram" class="linegraph">
                                                         </div>
+                                                        <details id="lineInsights" class="line-insights" open><summary>Diagnóstico de línea</summary><div id="lineInsightsBody"></div></details>
                                                       </section>
                                                       <div id="helpModal" hidden>
                                                         <article>
@@ -308,6 +312,8 @@
                                                             </div>
                                                             <p id="stationTotal">
                                                             </p>
+                                                            <button id="stationFlows" type="button">Mostrar flujos de pasajeros</button>
+                                                            <p class="flow-explanation">Muestra los destinos con más pasajeros esperando en esta estación.</p>
                                                             <table>
                                                               <thead>
                                                                 <tr>
@@ -486,7 +492,8 @@
                                                                                                                                                                                                               <button id="privacyHome" aria-controls="cloudConsent" aria-expanded="false">Privacidad</button>
                                                                                                                                                                                                               <button id="adminHome" onclick="location.href='./admin.html'">Administración</button>
                                                                                                                                                                                                               <button id="themeHome" onclick="toggleNight()">☾ Modo nocturno</button>
-                                                                                                                                                                                                              <span id="gameVersion">v1.02</span>
+                                                                                                                                                                                                              <button id="soundHome" type="button" aria-pressed="true">🔊 Sonido activado</button>
+                                                                                                                                                                                                              <span id="gameVersion">v1.04</span>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <div id="updateStatus" role="status" hidden>
                                                                                                                                                                                                             </div>
@@ -595,6 +602,7 @@
                                                                                                                                                                                                                 </p>
                                                                                                                                                                                                                 <p id="defeatScore">
                                                                                                                                                                                                                 </p>
+                                                                                                                                                                                                                <div id="defeatSummary"></div>
                                                                                                                                                                                                                 <button onclick="showHome()">Volver al menú</button>
                                                                                                                                                                                                               </article>
                                                                                                                                                                                                             </div>
@@ -604,6 +612,7 @@
                                                                                                                                                                                                                 <p>Has desbloqueado todas las ciudades del mapa.</p>
                                                                                                                                                                                                                 <p id="victoryScore">
                                                                                                                                                                                                                 </p>
+                                                                                                                                                                                                                <div id="victorySummary"></div>
                                                                                                                                                                                                                 <div id="creativeUnlocked" class="creative-unlocked" hidden>
                                                                                                                                                                                                                   <strong>🔓 Mapa desbloqueado en Creativo</strong>
                                                                                                                                                                                                                   <p>Ya puedes construir libremente en este mapa.</p>
@@ -629,6 +638,7 @@
                                                                                                                                                                                                               </article>
                                                                                                                                                                                                             </div>
                                                                                                                                                                                                             <script src="./assets/js/i18n.js"></script>
+<script src="./assets/js/sound-effects.js"></script>
 <script src="./assets/js/map-registry.js"></script>
 <script src="./assets/js/maps-manifest.js"></script>
 <script src="./assets/js/map-loader.js"></script>
