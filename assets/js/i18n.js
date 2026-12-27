@@ -80,6 +80,8 @@
   add('Importes acumulados desde el inicio. El balance neto no incluye el presupuesto inicial. Los ingresos de cada viaje se reparten entre las líneas utilizadas según la distancia recorrida.','Totals since the start. Net balance excludes the initial budget. Journey revenue is split between the lines used by distance travelled.','自开始以来的累计金额。净余额不包括初始预算。每次旅程的收入按行驶距离分配给使用的线路。');
   add('Avisos: ocupación actual ≥85 % con espera; espera ≥60 min; o menos de 5 subidas en 6 h.','Alerts: current occupancy ≥85% with waiting passengers; waiting ≥60 min; or fewer than 5 boardings in 6 h.','提示：当前上座率≥85%且有乘客等候；等候≥60分钟；或6小时内上车少于5人。');
   add('Ingresos repartidos por distancia; gastos incluyen inversiones, mantenimiento y multas. Los pasajeros se cuentan al bajar de cada línea.','Revenue is split by distance; expenses include investments, maintenance and penalties. Passengers are counted when they leave each line.','收入按距离分配；支出包括投资、维护和罚款。乘客在离开每条线路时计数。');
+  add('Recorrido','Route','路线');
+  add('Diagnóstico','Diagnostic','诊断');
   const patterns=[
     [/^(\d+) pasajeros bajados · incluye transbordos$/,m=>[`${m[1]} passengers alighted · includes transfers`,`${m[1]} 名下车乘客 · 包含换乘`]],
     [/^Flujos desde (.+) · pasajeros en espera$/,m=>[`Flows from ${m[1]} · passengers waiting`,`${m[1]} 出发的客流 · 等候乘客`]],

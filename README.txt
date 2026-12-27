@@ -13,7 +13,7 @@ EMPEZAR UNA PARTIDA
 CONSTRUIR Y GESTIONAR LÍNEAS
 - Arrastra desde una ciudad hasta otra para crear una línea. Cada línea nueva comienza con un tren.
 - Arrastra uno de sus extremos para ampliarla o hacia una parada anterior para acortarla. También puedes intercalar estaciones arrastrando un tramo.
-- Pulsa una línea para consultar su recorrido, cambiar su nombre o color y ver su diagnóstico. El panel muestra ingresos, gastos, balance, pasajeros transportados, ocupación media y actual, frecuencia, pasajeros esperando y avisos. Puedes eliminarla o deshacer el último tramo disponible. Se avisa si los trenes están al menos al 85 % de capacidad y hay espera, si alguien espera esa línea 60 minutos o más, o si recibe menos de cinco subidas en seis horas de juego.
+- Pulsa una línea para consultar su recorrido o cambiar su nombre o color. Abre la pestaña Diagnóstico para consultar sus indicadores. El panel muestra ingresos, gastos, balance, pasajeros transportados, ocupación media y actual, frecuencia, pasajeros esperando y avisos. Puedes eliminarla o deshacer el último tramo disponible. Se avisa si los trenes están al menos al 85 % de capacidad y hay espera, si alguien espera esa línea 60 minutos o más, o si recibe menos de cinco subidas en seis horas de juego.
 - Arrastra un tren del depósito a una vía para añadirlo. Arrastra un vagón sobre un tren para aumentar su capacidad.
 - Los trenes normales atienden todas las estaciones de su línea. Los exprés paran en estaciones cuadradas, aeropuertos y puertos; su línea debe incluir al menos dos estaciones cuadradas distintas.
 - En Cercanías puedes construir hasta siete líneas. En Larga distancia no hay ese límite.

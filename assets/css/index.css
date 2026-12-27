@@ -4128,3 +4128,25 @@ html.night .game-summary .summary-card{background:#263c38;border-color:#536b60}
 html.night .game-summary .summary-card strong,html.night .game-summary .summary-card span,html.night .game-summary .summary-card small,html.night .game-summary p{color:#edf4ee}
 html.night #flowLegend{background:#263c46;border-color:#536b6a;color:#fff}
 @media(max-width:700px){#linePanel{max-height:38dvh}#lineInsights .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#flowLegend{bottom:56px;max-width:80vw}#victoryModal article,#defeatModal article{padding:18px}.game-summary .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Estrellas siempre del mismo tamaño y sin el fondo de las vistas previas de mapas. */
+#home #choices .map-stars .star-icon,
+.result-stars .star-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 .9em;width:.9em;height:.9em;vertical-align:middle;line-height:1}
+#home #choices .map-stars .star-icon svg,
+html.night #home #choices .map-stars .star-icon svg,
+.result-stars .star-icon svg{
+  display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;
+  aspect-ratio:1/1;background:transparent!important;overflow:visible;flex:none
+}
+#home #choices .map-stars .star-empty,.result-stars .star-empty{color:#7d8985}
+html.night #home #choices .map-stars .star-empty,html.night .result-stars .star-empty{color:#bcc8c4}
+/* El recorrido y el diagnóstico ocupan paneles excluyentes. */
+.line-tabs{display:flex;gap:4px;border-bottom:1px solid #d5e4dc;margin-top:6px}
+#linePanel .line-tabs button{margin:0;padding:6px 12px;border:0;border-radius:8px 8px 0 0;background:transparent;color:#5a7169;font-size:12px;font-weight:650;line-height:1.2}
+#linePanel .line-tabs button[aria-selected="true"]{background:#e2eee6;color:#214e42;box-shadow:inset 0 -2px #39856c}
+#linePanel .line-tabs button:focus-visible{outline:2px solid #267d6d;outline-offset:-2px}
+#lineRoutePanel[hidden],#lineInsights[hidden]{display:none!important}
+#lineInsights{margin-top:0;border-top:0}
+html.night #linePanel .line-tabs button{color:#d0dfd6}
+html.night #linePanel .line-tabs button[aria-selected="true"]{background:#425b50;color:#fff;box-shadow:inset 0 -2px #8bd1ac}
+@media(max-width:700px){#linePanel .line-tabs button{min-height:38px;flex:1;padding:7px 8px}}
+.result-stars .star-icon{margin-inline:2px}

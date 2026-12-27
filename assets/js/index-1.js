@@ -315,7 +315,7 @@ function logEvent(message){
 }
 
 function logText(){
-  return `Mini RailWay 1.04 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
+  return `Mini RailWay 1.05 — ${scenarios[activeMap].name} — ${creative?"Creativo":"Clásico"}\n`+finance.events.join("\n")+"\n\nIngresos por línea:\n"+lines.map((l,k)=>lineName(k)+": "+(l.revenue||0)+" €").join("\n")
 }
 function openLog(){
   if(homeOpen)return;
@@ -920,7 +920,25 @@ function showStationFlows(){
 $('flowToggle').addEventListener('click',toggleFlows);
 $('stationFlows').addEventListener('click',showStationFlows);
 $('closeFlowLegend').addEventListener('click',()=>{flowEnabled=false;render()});
-$('lineInsights').addEventListener('toggle',()=>{if($('lineInsights').open)$('lineInsightsBody').innerHTML=stats()});
+let lineTab='route';
+function selectLineTab(tab,focus=false){
+  lineTab=tab==='diagnostic'?'diagnostic':'route';
+  const diagnostic=lineTab==='diagnostic';
+  $('lineRoutePanel').hidden=diagnostic;$('lineInsights').hidden=!diagnostic;
+  for(const [id,active] of [['lineTabRoute',!diagnostic],['lineTabDiagnostic',diagnostic]]){
+    const button=$(id);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
+  }
+  if(diagnostic)$('lineInsightsBody').innerHTML=stats();
+  $('linePanel').scrollTop=0;
+  if(focus)$(diagnostic?'lineTabDiagnostic':'lineTabRoute').focus();
+}
+$('lineTabRoute').addEventListener('click',()=>selectLineTab('route'));
+$('lineTabDiagnostic').addEventListener('click',()=>selectLineTab('diagnostic'));
+for(const id of ['lineTabRoute','lineTabDiagnostic'])$(id).addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='Home'||e.key==='End'){
+    e.preventDefault();selectLineTab(e.key==='Home'?'route':e.key==='End'?'diagnostic':lineTab==='route'?'diagnostic':'route',true);
+  }
+});
 function render(){
   updateLog();
   updateFinance();
@@ -970,7 +988,7 @@ let dynamic=map.querySelector('#mapDynamic');
     }
     </title>${hub(i)?`<rect x="${c.x-r}" y="${c.y-r}" width="${2*r}" height="${2*r}" rx="3" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="3"/>`:`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${passengerColor(c.q.length)}" stroke="#172326" stroke-width="${[0,1.8,3,4.5][c.level]}"/>`}${c.special?`<g transform="translate(${c.x-9} ${c.y-9})" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${c.special==="airport"?`<path d="M9 1v15M2 10l7-5 7 5M5 17l4-3 4 3"/>`:`<path d="M2 10l7-3 7 3-3 5H5ZM5 8V4h8v4M9 4V1M1 17q2 2 4 0t4 0t4 0t4 0"/>`}</g><text x="${c.x+16}" y="${c.y-10}" font-size="10" fill="${passengerColor(c.q.length)}" font-weight="bold">${c.q.length}</text>`:`<text x="${c.x}" y="${c.y+3}" text-anchor="middle" font-size="9" fill="white" font-weight="bold">${c.q.length}</text>`}${showOverload?`<circle cx="${c.x}" cy="${c.y}" r="34" fill="none" stroke="#f1c84b" stroke-width="8" pointer-events="none"/><circle data-overload-ring="${i}" cx="${c.x}" cy="${c.y}" r="34" fill="none" stroke="#7c1734" stroke-width="8" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${100-Math.max(0,Math.min(1,(ot-3000)/20000))*100}" transform="rotate(-90 ${c.x} ${c.y})" pointer-events="none"/><text data-overload-label="${i}" x="${c.x}" y="${c.y-34}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="bold" fill="#d83c38" stroke="#fffefa" stroke-width="3" paint-order="stroke" pointer-events="none">${Math.max(0,Math.ceil((23000-ot)/1000))} s</text>`:''}</g>`
   }
-  );;dynamic.innerHTML=s+`<path id="preview" fill="none" stroke="#526b80" stroke-width="${railWidth()*railScale()}" opacity="0.58" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`; drawPreview();$('lineCount').textContent=national()?String(lines.length):lines.length+' / 7';$('lines').innerHTML=lines.map((l,k)=>`<div class="line"><button class="${selected===k?'active':''}" onclick="selected=${k};render()" style="border-left:6px solid ${lineColor(k)}">${lineName(k)}</button> ${l.trains.length} tren(es)<br><div class="linegraph" style="--route:${lineColor(k)}">${routeStops(l,k)}</div></div>`).join('');$('stats').innerHTML=stats();$('legend').hidden=!heat;sizeSymbols();updateLinePanel();if($('lineInsights').open)$('lineInsightsBody').innerHTML=stats()
+  );;dynamic.innerHTML=s+`<path id="preview" fill="none" stroke="#526b80" stroke-width="${railWidth()*railScale()}" opacity="0.58" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`; drawPreview();$('lineCount').textContent=national()?String(lines.length):lines.length+' / 7';$('lines').innerHTML=lines.map((l,k)=>`<div class="line"><button class="${selected===k?'active':''}" onclick="selected=${k};render()" style="border-left:6px solid ${lineColor(k)}">${lineName(k)}</button> ${l.trains.length} tren(es)<br><div class="linegraph" style="--route:${lineColor(k)}">${routeStops(l,k)}</div></div>`).join('');$('stats').innerHTML=stats();$('legend').hidden=!heat;sizeSymbols();updateLinePanel();if(!$('lineInsights').hidden)$('lineInsightsBody').innerHTML=stats()
 }
 
 
@@ -1647,8 +1665,12 @@ function starsForScore(score,average){
 function starDescription(n){return n+' de '+(n>=4?4:3)+' estrellas'}
 function starsLabel(n){return '★'.repeat(n)+'☆'.repeat(Math.max(0,3-n))}
 function starsMarkup(n,animate=false){
-  const outline='<svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.4 14.9 8.5 21.6 9.5 16.8 14.2 17.9 20.9 12 17.7 6.1 20.9 7.2 14.2 2.4 9.5 9.1 8.5Z" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linejoin="round"/></svg>';
-  return Array.from({length:n>=4?4:3},(_,i)=>'<span class="'+(i<n?'star-filled':'star-empty')+(i===3?' star-secret':'')+(animate?' star-reveal':'')+'" style="--star-index:'+i+'" aria-hidden="true">'+(i<n?'★':outline)+'</span>').join('');
+  const path='M12 2.4 14.9 8.5 21.6 9.5 16.8 14.2 17.9 20.9 12 17.7 6.1 20.9 7.2 14.2 2.4 9.5 9.1 8.5Z';
+  return Array.from({length:n>=4?4:3},(_,i)=>{
+    const filled=i<n;
+    const shape='<svg class="star-svg" viewBox="0 0 24 24" focusable="false"><path d="'+path+'" fill="'+(filled?'currentColor':'none')+'" stroke="'+(filled?'none':'currentColor')+'" stroke-width="0.85" stroke-linejoin="round"/></svg>';
+    return '<span class="star-icon '+(filled?'star-filled':'star-empty')+(i===3?' star-secret':'')+(animate?' star-reveal':'')+'" style="--star-index:'+i+'" aria-hidden="true">'+shape+'</span>';
+  }).join('');
 }
 function starAverage(id){const n=Number(starAverages[id]);return Object.hasOwn(starAverages,id)&&Number.isFinite(n)&&n>=0?n:15000}
 async function refreshStarAverages(){
@@ -2505,7 +2527,7 @@ document.addEventListener('pointerdown',e=>{
 
 function updateLinePanel(){
   updateTrainPanel();const p=$('linePanel'),l=lines[selected];p.hidden=homeOpen||!l;if(p.hidden){
-    panelLine=null;$('linePalette').hidden=true;return
+    panelLine=null;$('linePalette').hidden=true;if(lineTab!=='route')selectLineTab('route');return
   }
   const edit=$('lineEdit');if(panelLine!==l||document.activeElement!==edit)edit.value=l.name||(national()?'L'+(selected+1):'C-'+(selected+1));$('lineEndpoints').textContent=circular(l)?' (Loop)':' ('+l.stops.filter((id,j)=>j===0||j===l.stops.length-1||hub(id)).map(id=>cities[id].name).join(' - ')+')';$('lineSwatch').style.background=lineColor(selected);$('lineStops').textContent=new Set(l.stops).size+' est.';$('lineStops').title=new Set(l.stops).size+' estaciones';$('linePassengers').textContent=l.trains.reduce((n,t)=>n+t.on.length,0)+' pas.';$('linePassengers').title=l.trains.reduce((n,t)=>n+t.on.length,0)+' pasajeros en tránsito';$('lineTrains').textContent=l.trains.length+' trenes'+(l.trains.some(t=>t.express)?' · '+l.trains.filter(t=>t.express).length+' exprés':'');$('lineTrains').title=l.trains.length+' trenes';let key=selected+':'+lines.map((r,k)=>r.stops.join(',')+':'+lineColor(k)).join('|');if(panelLine!==l||panelRoute!==key){
     $('lineDiagram').style.setProperty('--route',lineColor(selected));$('lineDiagram').innerHTML=routeStops(l,selected);panelRoute=key
@@ -2632,7 +2654,7 @@ window.MiniRailwayBridge={
     records
   }
   ),getRecords:()=>Object.fromEntries(Object.keys(scenarios).map(id=>[id,mapRecord(id)])),snapshot:()=>({
-    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'1.04'
+    mapId:activeMap,mode:creative?'creative':'classic',railType,passengersTransported:served,delayedPassengers:lost,gameMinutes:time,linesBuilt:lines.length,trains:lines.reduce((n,l)=>n+l.trains.length,0),wagons:lines.reduce((n,l)=>n+l.trains.reduce((m,t)=>m+(t.wagons||0),0),0),waiting:typeof cities!=='undefined'?cities.reduce((n,c)=>n+c.q.length,0):0,appVersion:'1.05'
   }
   ),mergeRecord:(mapId,score)=>{
     if(!Object.hasOwn(scenarios,mapId)||!Number.isSafeInteger(score)||score<0||score<=mapRecord(mapId))return;jsonRecords[mapId]=score;try{
